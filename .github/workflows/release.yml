@@ -33,10 +33,11 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.value }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y libportaudio2
       - run: pip install -r app/requirements.txt
       - run: PYTHON="$(which python)" packaging/linux/build-deb.sh
       - run: packaging/linux/build-tarball.sh
@@ -51,8 +52,8 @@ jobs:
     env:
       KEYCLICK_VERSION: ${{ needs.version.outputs.value }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: PYTHON="$(which python)" bash packaging/macos/build.sh
@@ -67,8 +68,8 @@ jobs:
     env:
       KEYCLICK_VERSION: ${{ needs.version.outputs.value }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: choco install innosetup -y --no-progress
@@ -82,7 +83,7 @@ jobs:
     needs: [version, linux, macos, windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
           path: dist
