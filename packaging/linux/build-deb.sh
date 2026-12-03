@@ -13,7 +13,8 @@ VERSION="${VERSION:-1.0.3}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/app"
 PY="${PYTHON:-$ROOT/.venv/bin/python}"   # only used at build time, to render the icon and desktop entry
-SITE="$("$PY" -c 'import sounddevice, os; print(os.path.dirname(sounddevice.__file__))')"
+# Locate sounddevice without importing it: importing starts PortAudio, which fails on machines without audio (CI).
+SITE="$("$PY" -c 'import importlib.util, os; print(os.path.dirname(importlib.util.find_spec("sounddevice").origin))')"
 OUT="$ROOT/dist"
 BUILD="$(mktemp -d)"
 trap 'rm -rf "$BUILD"' EXIT
@@ -43,7 +44,7 @@ Path('$PKG/usr/share/applications/keyclick.desktop').write_text(autostart._entry
 Path('$PKG/usr/share/icons/hicolor/scalable/apps/keyclick.svg').write_text(logo.svg())
 ")
 
-LICENSE_SRC="$SITE/sounddevice-$("$PY" -c 'import sounddevice; print(sounddevice.__version__)').dist-info/licenses/LICENSE"
+LICENSE_SRC="$SITE/sounddevice-$("$PY" -c 'import importlib.metadata as m; print(m.version("sounddevice"))').dist-info/licenses/LICENSE"
 {
   echo "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/"
   echo "Upstream-Name: KeyClick"

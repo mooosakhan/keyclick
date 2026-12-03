@@ -197,6 +197,8 @@ kbd { font: 500 12px var(--mono); padding: 1px 6px; border: 1px solid var(--bord
 footer { border-top: 1px solid var(--border); }
 footer .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; font-size: 13.5px; color: var(--subtle); }
 footer .brand { font-size: 14px; color: var(--muted); }
+footer a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+footer a:hover { color: var(--text); text-decoration-color: var(--text); }
 footer .brand svg { width: 26px; height: 20px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -247,6 +249,7 @@ footer .brand svg { width: 26px; height: 20px; }
     <nav class="nav-links" aria-label="Primary">
       <a href="#demo">Demo</a>
       <a href="#features">Features</a>
+      <a href="https://github.com/mooosakhan/keyclick">GitHub</a>
       <a class="btn btn-primary btn-sm" href="#download">Download</a>
     </nav>
   </div>
@@ -257,14 +260,14 @@ footer .brand svg { width: 26px; height: 20px; }
     <div class="wrap">
       <div class="hero-head">
         <div>
-          <span class="tag"><b>v1.0</b><span class="sep"></span>Linux · X11 and Wayland</span>
+          <span class="tag"><b>v1.0</b><span class="sep"></span>Open source<span class="sep"></span>Linux · X11 and Wayland</span>
           <h1>Mechanical keyboard sounds, on any keyboard.</h1>
         </div>
         <div class="hero-copy">
-          <p>KeyClick plays a recorded switch on every keypress, in every app, with minimal latency. Try it below by typing or clicking the keys.</p>
+          <p>KeyClick plays a recorded switch on every keypress, in every app, with minimal latency. Free and open source under the MIT license. Try it below by typing or clicking the keys.</p>
           <div class="actions">
             <a class="btn btn-primary btn-lg" href="https://github.com/mooosakhan/keyclick/releases/latest/download/keyclick.deb" download><svg><use href="#i-dl"/></svg>Download for Linux</a>
-            <a class="btn btn-secondary btn-lg" href="#features">Learn more</a>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/mooosakhan/keyclick">View on GitHub</a>
           </div>
         </div>
       </div>
@@ -321,7 +324,7 @@ footer .brand svg { width: 26px; height: 20px; }
         <div class="actions">
           <a class="btn btn-primary btn-lg" href="https://github.com/mooosakhan/keyclick/releases/latest/download/keyclick.deb" download><svg><use href="#i-dl"/></svg>Download .deb</a>
         </div>
-        <p class="alt">Another distribution? <a href="https://github.com/mooosakhan/keyclick/releases/latest/download/keyclick-linux.tar.gz" download>Download the .tar.gz</a> and use the “Other Linux” steps.</p>
+        <p class="alt">Another distribution? <a href="https://github.com/mooosakhan/keyclick/releases/latest/download/keyclick-linux.tar.gz" download>Download the .tar.gz</a> and use the “Other Linux” steps. Prefer to build it yourself? <a href="https://github.com/mooosakhan/keyclick">The source is on GitHub</a>.</p>
       </div>
       <div class="terminal">
         <div class="terminal-head">
@@ -355,7 +358,7 @@ footer .brand svg { width: 26px; height: 20px; }
 <footer>
   <div class="wrap">
     <span class="brand"><svg class="logo-mark" role="img" aria-label="KeyClick logo"><use href="#logo"/></svg>KeyClick</span>
-    <span>© 2026 KeyClick</span>
+    <span>© 2026 KeyClick · Open source under the <a href="https://github.com/mooosakhan/keyclick/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/mooosakhan/keyclick">GitHub</a></span>
   </div>
 </footer>
 
