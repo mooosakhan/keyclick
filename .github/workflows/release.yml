@@ -93,6 +93,7 @@ jobs:
           awk -v v="$VERSION" '
             $0 ~ "^## \\[" v "\\]" {on=1; next}
             on && /^## \[/ {exit}
+            on && /^\[[^]]*\]: / {next}
             on {print}
           ' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "KeyClick $VERSION" > notes.md
