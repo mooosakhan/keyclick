@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DEFAULT_SWITCH, GROUPS, KEYS, ROWS, niceName } from "@/lib/keyboard";
+import { DEFAULT_SWITCH, GROUPS, KEYS, PLATFORM_LABELS, ROWS, niceName } from "@/lib/keyboard";
+import { usePlatform } from "@/lib/usePlatform";
 import { Icon } from "./Icons";
 import { useKeyClick } from "./KeyClickProvider";
 
@@ -14,6 +15,7 @@ const isField = (el: EventTarget | null) =>
 
 export function Demo() {
   const { audio, spatial, setSpatial, pan, press, releaseAll } = useKeyClick();
+  const labels = PLATFORM_LABELS[usePlatform()];
   const [current, setCurrent] = useState(DEFAULT_SWITCH);
   const [soundOn, setSoundOn] = useState(true);
   const [down, setDown] = useState<Set<string>>(() => new Set());
@@ -176,18 +178,21 @@ export function Demo() {
         <div className="board" aria-label="Interactive keyboard">
           {ROWS.map((row, i) => (
             <div className="row" key={i}>
-              {row.map(k => (
-                <button
-                  key={k.code}
-                  className={`key ${k.cls}${down.has(k.code) ? " down" : ""}`}
-                  style={{ "--w": k.width } as React.CSSProperties}
-                  tabIndex={-1}
-                  aria-label={k.label || "space"}
-                  onPointerDown={e => onKeyPointerDown(e, k.code)}
-                >
-                  <span className="cap">{k.label}</span>
-                </button>
-              ))}
+              {row.map(k => {
+                const label = labels[k.code] ?? k.label;
+                return (
+                  <button
+                    key={k.code}
+                    className={`key ${k.cls}${down.has(k.code) ? " down" : ""}`}
+                    style={{ "--w": k.width } as React.CSSProperties}
+                    tabIndex={-1}
+                    aria-label={label || "space"}
+                    onPointerDown={e => onKeyPointerDown(e, k.code)}
+                  >
+                    <span className="cap">{label}</span>
+                  </button>
+                );
+              })}
             </div>
           ))}
         </div>

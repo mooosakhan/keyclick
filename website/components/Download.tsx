@@ -1,16 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { Icon } from "@/components/Icons";
 import { InstallTerminal } from "@/components/InstallTerminal";
-import { detectPlatform, PLATFORMS, type Platform, REPO, TARBALL } from "@/lib/platform";
-
-const noop = () => () => {};
-
-// The static HTML is rendered as Windows; the visitor's OS takes over once the page hydrates.
-function usePlatform(): Platform {
-  return useSyncExternalStore(noop, detectPlatform, () => "windows");
-}
+import { PLATFORMS, type Platform, REPO, TARBALL } from "@/lib/platform";
+import { usePlatform } from "@/lib/usePlatform";
 
 const STEPS: Record<Exclude<Platform, "linux">, string[]> = {
   windows: [

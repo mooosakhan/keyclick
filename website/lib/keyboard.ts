@@ -1,5 +1,7 @@
 // Switch list and keyboard layout for the in-browser demo.
 
+import type { Platform } from "@/lib/platform";
+
 const NAMES: Record<string, string> = {
   creme: "Crème", holythock: "Holy Thock", boxthunder: "Box Thunder", marbleclack: "Marble Clack",
   model87: "Model ’87", dome45: "Dome 45", blueleaf: "Blue Leaf", officeblue: "Office Blue", brownbump: "Brown Bump",
@@ -50,5 +52,12 @@ export const ROWS: Key[][] = RAW.map(row => {
     return key;
   });
 });
+
+// Modifier names as printed on each platform's keyboards; the layout itself defaults to Linux.
+export const PLATFORM_LABELS: Record<Platform, Record<string, string>> = {
+  windows: { MetaLeft: "win", MetaRight: "win" },
+  mac: { MetaLeft: "cmd", MetaRight: "cmd", AltLeft: "opt", AltRight: "opt" },
+  linux: {},
+};
 
 export const KEYS: Record<string, Key> = Object.fromEntries(ROWS.flat().map(k => [k.code, k]));
