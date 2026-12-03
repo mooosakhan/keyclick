@@ -3,19 +3,13 @@
 import type { Platform } from "@/lib/platform";
 
 const NAMES: Record<string, string> = {
-  creme: "Crème", holythock: "Holy Thock", boxthunder: "Box Thunder", marbleclack: "Marble Clack",
-  model87: "Model ’87", dome45: "Dome 45", blueleaf: "Blue Leaf", officeblue: "Office Blue", brownbump: "Brown Bump",
+  "blue-low": "Blue Low", "brown-low": "Brown Low", "tactile-strong": "Tactile",
 };
 
-export const GROUPS: Record<string, string[]> = {
-  Signature: ["creme", "holythock", "onyx", "tealwave", "cashmere", "marbleclack", "boxthunder", "model87", "dome45", "blueleaf", "officeblue", "brownbump"],
-  Linear: ["pudding", "marble", "raindrop", "graphite", "velvet", "porcelain", "nougat", "obsidian", "jade", "silk", "glacier", "moss", "sonata"],
-  Tactile: ["walnut", "bubble", "biscuit", "boulder", "panther", "truffle", "kumo", "ember"],
-  Clicky: ["firefly", "switchblade", "telegraph", "ratchet", "beamline", "canary", "dynamo"],
-  Playful: ["arcade", "pond", "pixel", "marimba", "bubblewrap", "raygun", "kalimba"],
-};
+// The app's featured switches, in the order its library lists them.
+export const FEATURED = ["blue", "blue-low", "brown", "brown-low", "clear", "red", "tactile-strong", "thocky"];
 
-export const DEFAULT_SWITCH = "creme";
+export const DEFAULT_SWITCH = "thocky";
 
 export const niceName = (n: string) => NAMES[n] || n[0].toUpperCase() + n.slice(1);
 
@@ -34,9 +28,9 @@ export type Key = {
 type RawKey = [string, string, number?, string?];
 const RAW: RawKey[][] = [
   [["Backquote","`"],["Digit1","1"],["Digit2","2"],["Digit3","3"],["Digit4","4"],["Digit5","5"],["Digit6","6"],["Digit7","7"],["Digit8","8"],["Digit9","9"],["Digit0","0"],["Minus","-"],["Equal","="],["Backspace","backspace",2,"mod"]],
-  [["Tab","tab",1.5,"mod"],["KeyQ","Q"],["KeyW","W"],["KeyE","E"],["KeyR","R"],["KeyT","T"],["KeyY","Y"],["KeyU","U"],["KeyI","I"],["KeyO","O"],["KeyP","P"],["BracketLeft","["],["BracketRight","]"],["Backslash","\\",1.5]],
-  [["CapsLock","caps",1.75,"mod"],["KeyA","A"],["KeyS","S"],["KeyD","D"],["KeyF","F",1,"home"],["KeyG","G"],["KeyH","H"],["KeyJ","J",1,"home"],["KeyK","K"],["KeyL","L"],["Semicolon",";"],["Quote","'"],["Enter","enter",2.25,"mod"]],
-  [["ShiftLeft","shift",2.25,"mod"],["KeyZ","Z"],["KeyX","X"],["KeyC","C"],["KeyV","V"],["KeyB","B"],["KeyN","N"],["KeyM","M"],["Comma",","],["Period","."],["Slash","/"],["ShiftRight","shift",2.75,"mod"]],
+  [["Tab","tab",1.5,"mod"],["KeyQ","q"],["KeyW","w"],["KeyE","e"],["KeyR","r"],["KeyT","t"],["KeyY","y"],["KeyU","u"],["KeyI","i"],["KeyO","o"],["KeyP","p"],["BracketLeft","["],["BracketRight","]"],["Backslash","\\",1.5]],
+  [["CapsLock","caps",1.75,"mod"],["KeyA","a"],["KeyS","s"],["KeyD","d"],["KeyF","f",1,"home"],["KeyG","g"],["KeyH","h"],["KeyJ","j",1,"home"],["KeyK","k"],["KeyL","l"],["Semicolon",";"],["Quote","'"],["Enter","enter",2.25,"mod accent"]],
+  [["ShiftLeft","shift",2.25,"mod"],["KeyZ","z"],["KeyX","x"],["KeyC","c"],["KeyV","v"],["KeyB","b"],["KeyN","n"],["KeyM","m"],["Comma",","],["Period","."],["Slash","/"],["ShiftRight","shift",2.75,"mod"]],
   [["ControlLeft","ctrl",1.25,"mod"],["MetaLeft","super",1.25,"mod"],["AltLeft","alt",1.25,"mod"],["Space","",6.25,"mod"],["AltRight","alt",1.25,"mod"],["MetaRight","super",1.25,"mod"],["ContextMenu","menu",1.25,"mod"],["ControlRight","ctrl",1.25,"mod"]],
 ];
 
@@ -61,3 +55,4 @@ export const PLATFORM_LABELS: Record<Platform, Record<string, string>> = {
 };
 
 export const KEYS: Record<string, Key> = Object.fromEntries(ROWS.flat().map(k => [k.code, k]));
+

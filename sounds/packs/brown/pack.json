@@ -1,0 +1,61 @@
+{
+ "name": "갈축",
+ "description": "살짝 걸리는 느낌, 차분한 타건음",
+ "color": "#a16207",
+ "default": {
+  "down": [
+   "down0.wav",
+   "down1.wav",
+   "down2.wav",
+   "down3.wav",
+   "down4.wav",
+   "down5.wav",
+   "down6.wav",
+   "down7.wav"
+  ],
+  "up": [
+   "up0.wav",
+   "up1.wav",
+   "up2.wav",
+   "up3.wav",
+   "up4.wav",
+   "up5.wav"
+  ]
+ },
+ "keys": {
+  "Space": {
+   "down": [
+    "big0.wav",
+    "big1.wav",
+    "big2.wav"
+   ],
+   "up": [
+    "up0.wav",
+    "up1.wav"
+   ]
+  },
+  "Return": {
+   "down": [
+    "big0.wav",
+    "big1.wav",
+    "big2.wav"
+   ],
+   "up": [
+    "up0.wav",
+    "up1.wav"
+   ]
+  },
+  "Backspace": {
+   "down": [
+    "big0.wav",
+    "big1.wav",
+    "big2.wav"
+   ],
+   "up": [
+    "up0.wav",
+    "up1.wav"
+   ]
+  }
+ },
+ "credits": "eclectic-kitty — https://freesound.org/s/757638/ (CC0)"
+}

@@ -61,7 +61,7 @@ export default function Home() {
               </div>
               <div className="feature">
                 <h3>Runs in the background</h3>
-                <p>Lives in the system tray. Mute from anywhere with <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>K</kbd>, set quiet hours, or launch it at login.</p>
+                <p>Lives in the system tray. Mute from anywhere with <span className="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>K</kbd></span>, set quiet hours, or launch it at login.</p>
               </div>
             </div>
           </div>
@@ -75,7 +75,7 @@ export default function Home() {
             <ol className="steps">
               <li><b>KeyClick opens</b><span>It starts as soon as the install finishes, and lives in your apps after that. On Linux, after a first install, log out and back in once so it hears typing in every app.</span></li>
               <li><b>Pick a sound</b><span>Choose a switch in the Library, then type anywhere: browser, editor, chat.</span></li>
-              <li><b>Leave it running</b><span>Closing the window keeps it in the system tray. Mute from anywhere with <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>K</kbd>.</span></li>
+              <li><b>Leave it running</b><span>Closing the window keeps it in the system tray. Mute from anywhere with <span className="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>K</kbd></span>.</span></li>
             </ol>
           </div>
         </section>

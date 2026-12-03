@@ -6,10 +6,15 @@ export function IconSprite() {
       <symbol id="i-dl" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M8 2.5v8m0 0L4.75 7.25M8 10.5l3.25-3.25M3 13.5h10"/></symbol>
       <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.2v9.6c0 .4.45.65.8.43l7.4-4.8a.5.5 0 0 0 0-.86L5.8 2.77A.5.5 0 0 0 5 3.2z" fill="currentColor"/></symbol>
       <symbol id="i-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m4 6 4 4 4-4"/></symbol>
+      <symbol id="i-del" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></symbol>
+      <symbol id="i-ret" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M20 4v7a4 4 0 0 1-4 4H4"/><path d="m9 10-5 5 5 5"/></symbol>
+      <symbol id="i-shift" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M9 19a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-6a1 1 0 0 1 1-1h3.293a.707.707 0 0 0 .5-1.207l-7.086-7.086a1 1 0 0 0-1.414 0l-7.086 7.086a.707.707 0 0 0 .5 1.207H8a1 1 0 0 1 1 1z"/></symbol>
     </svg>
   );
 }
 
-export function Icon({ name }: { name: "i-dl" | "i-play" | "i-chev" }) {
+export type IconName = "i-dl" | "i-play" | "i-chev" | "i-del" | "i-ret" | "i-shift";
+
+export function Icon({ name }: { name: IconName }) {
   return <svg aria-hidden="true"><use href={`#${name}`} /></svg>;
 }

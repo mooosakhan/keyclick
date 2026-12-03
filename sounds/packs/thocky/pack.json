@@ -1,0 +1,61 @@
+{
+ "name": "도각 택타일",
+ "description": "깊고 둥근 저음 '도각' 소리",
+ "color": "#8b5cf6",
+ "default": {
+  "down": [
+   "down0.wav",
+   "down1.wav",
+   "down2.wav",
+   "down3.wav",
+   "down4.wav",
+   "down5.wav",
+   "down6.wav",
+   "down7.wav"
+  ],
+  "up": [
+   "up0.wav",
+   "up1.wav",
+   "up2.wav",
+   "up3.wav",
+   "up4.wav",
+   "up5.wav"
+  ]
+ },
+ "keys": {
+  "Space": {
+   "down": [
+    "big0.wav",
+    "big1.wav",
+    "big2.wav"
+   ],
+   "up": [
+    "up0.wav",
+    "up1.wav"
+   ]
+  },
+  "Return": {
+   "down": [
+    "big0.wav",
+    "big1.wav",
+    "big2.wav"
+   ],
+   "up": [
+    "up0.wav",
+    "up1.wav"
+   ]
+  },
+  "Backspace": {
+   "down": [
+    "big0.wav",
+    "big1.wav",
+    "big2.wav"
+   ],
+   "up": [
+    "up0.wav",
+    "up1.wav"
+   ]
+  }
+ },
+ "credits": "grcekh — https://freesound.org/s/546167/ (CC0)"
+}

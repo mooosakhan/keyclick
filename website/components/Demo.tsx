@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DEFAULT_SWITCH, GROUPS, KEYS, PLATFORM_LABELS, ROWS, niceName } from "@/lib/keyboard";
+import { DEFAULT_SWITCH, FEATURED, KEYS, PLATFORM_LABELS, ROWS, niceName } from "@/lib/keyboard";
 import { usePlatform } from "@/lib/usePlatform";
-import { Icon } from "./Icons";
+import { Icon, type IconName } from "./Icons";
 import { useKeyClick } from "./KeyClickProvider";
+
+const ICONS: Record<string, IconName> = { Backspace: "i-del", Enter: "i-ret", ShiftLeft: "i-shift", ShiftRight: "i-shift" };
 
 const PREVENT = ["Space", "Quote", "Slash", "Tab", "Backspace", "Backquote"];
 
@@ -14,10 +16,9 @@ const isField = (el: EventTarget | null) =>
     el.isContentEditable);
 
 export function Demo() {
-  const { audio, spatial, setSpatial, pan, press, releaseAll } = useKeyClick();
+  const { audio, press, releaseAll } = useKeyClick();
   const labels = PLATFORM_LABELS[usePlatform()];
   const [current, setCurrent] = useState(DEFAULT_SWITCH);
-  const [soundOn, setSoundOn] = useState(true);
   const [down, setDown] = useState<Set<string>>(() => new Set());
   const [text, setText] = useState<string | null>(null);
   const [wpm, setWpm] = useState(0);
@@ -119,47 +120,18 @@ export function Demo() {
 
   return (
     <div className="demo" id="demo">
-      <div className="demo-bar">
-        <div className="switches-row">
-          <label className="field"><span>Switch</span>
-            <span className="select">
-              <select
-                aria-label="Switch sound"
-                value={current}
-                onChange={e => { setCurrent(e.target.value); e.target.blur(); audio.select(e.target.value); }}
-              >
-                {Object.entries(GROUPS).map(([g, names]) => (
-                  <optgroup key={g} label={g}>
-                    {names.map(n => <option key={n} value={n}>{niceName(n)}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-              <Icon name="i-chev" />
-            </span>
-          </label>
+      <div className="chips" role="group" aria-label="Switch sound">
+        {FEATURED.map(n => (
           <button
-            className="icon-btn"
-            title="Play a sample"
-            aria-label="Play a sample"
-            onClick={e => { e.currentTarget.blur(); audio.sample(); }}
+            key={n}
+            type="button"
+            className="chip"
+            aria-pressed={current === n}
+            onClick={e => { setCurrent(n); e.currentTarget.blur(); audio.select(n); }}
           >
-            <Icon name="i-play" />
+            {niceName(n)}
           </button>
-        </div>
-        <div className="opts">
-          <label className="check">
-            <input type="checkbox" checked={spatial} onChange={e => { setSpatial(e.target.checked); e.target.blur(); }} />
-            <span className="track" />Stereo
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={soundOn}
-              onChange={e => { setSoundOn(e.target.checked); audio.soundOn = e.target.checked; e.target.blur(); }}
-            />
-            <span className="track" />Sound
-          </label>
-        </div>
+        ))}
       </div>
       <div className="readout">
         <div className={"typed" + (overflow ? " overflow" : "")} ref={typedRef}>
@@ -169,32 +141,32 @@ export function Demo() {
             <><span ref={textRef}>{text.slice(-80)}</span><span className="caret" ref={caretRef} /></>
           )}
         </div>
-        <div className="stats">
-          <span className="pan" title="Stereo position">L<i><b style={{ left: `${50 + pan * 50}%` }} /></i>R</span>
-          <span className="stat-wpm">{wpm} wpm</span>
-        </div>
+        {wpm > 0 && <span className="stat-wpm">{wpm} wpm</span>}
       </div>
       <div className="board-wrap">
-        <div className="board" aria-label="Interactive keyboard">
-          {ROWS.map((row, i) => (
-            <div className="row" key={i}>
-              {row.map(k => {
-                const label = labels[k.code] ?? k.label;
-                return (
-                  <button
-                    key={k.code}
-                    className={`key ${k.cls}${down.has(k.code) ? " down" : ""}`}
-                    style={{ "--w": k.width } as React.CSSProperties}
-                    tabIndex={-1}
-                    aria-label={label || "space"}
-                    onPointerDown={e => onKeyPointerDown(e, k.code)}
-                  >
-                    <span className="cap">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+        <div className="board-fit">
+          <div className="board" aria-label="Interactive keyboard">
+            {ROWS.map((row, i) => (
+              <div className="row" key={i}>
+                {row.map(k => {
+                  const label = labels[k.code] ?? k.label;
+                  const icon = ICONS[k.code];
+                  return (
+                    <button
+                      key={k.code}
+                      className={`key ${k.cls}${down.has(k.code) ? " down" : ""}`}
+                      style={{ "--w": k.width } as React.CSSProperties}
+                      tabIndex={-1}
+                      aria-label={label || "space"}
+                      onPointerDown={e => onKeyPointerDown(e, k.code)}
+                    >
+                      <span className="cap">{icon ? <Icon name={icon} /> : label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

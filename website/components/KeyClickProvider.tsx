@@ -48,6 +48,28 @@ export function KeyClickProvider({ children }: { children: React.ReactNode }) {
 
   const releaseAll = useCallback(() => setHeld(0), []);
 
+  // Every button on the page is a keycap: it clicks on press and release, panned by
+  // where it sits on screen. Chips play their own sample, so they only sink.
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      const el = (e.target as Element | null)?.closest<HTMLElement>(".btn, .tab");
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const p = spatialRef.current ? ((r.left + r.width / 2) / innerWidth * 2 - 1) * 0.75 : 0;
+      audio.press(true, p);
+      const up = () => {
+        audio.press(false, p);
+        removeEventListener("pointerup", up);
+        removeEventListener("pointercancel", up);
+      };
+      addEventListener("pointerup", up);
+      addEventListener("pointercancel", up);
+    };
+    addEventListener("pointerdown", onDown);
+    return () => removeEventListener("pointerdown", onDown);
+  }, [audio]);
+
   // Fetch the manifest early, and start audio on the first click anywhere so the
   // first keystroke already has sounds decoded.
   useEffect(() => {

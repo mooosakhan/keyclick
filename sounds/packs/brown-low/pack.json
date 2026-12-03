@@ -1,0 +1,61 @@
+{
+ "name": "로우프로파일 갈축",
+ "description": "짧고 단정한 소리",
+ "color": "#78716c",
+ "default": {
+  "down": [
+   "down0.wav",
+   "down1.wav",
+   "down2.wav",
+   "down3.wav",
+   "down4.wav",
+   "down5.wav",
+   "down6.wav",
+   "down7.wav"
+  ],
+  "up": [
+   "up0.wav",
+   "up1.wav",
+   "up2.wav",
+   "up3.wav",
+   "up4.wav",
+   "up5.wav"
+  ]
+ },
+ "keys": {
+  "Space": {
+   "down": [
+    "big0.wav",
+    "big1.wav",
+    "big2.wav"
+   ],
+   "up": [
+    "up0.wav",
+    "up1.wav"
+   ]
+  },
+  "Return": {
+   "down": [
+    "big0.wav",
+    "big1.wav",
+    "big2.wav"
+   ],
+   "up": [
+    "up0.wav",
+    "up1.wav"
+   ]
+  },
+  "Backspace": {
+   "down": [
+    "big0.wav",
+    "big1.wav",
+    "big2.wav"
+   ],
+   "up": [
+    "up0.wav",
+    "up1.wav"
+   ]
+  }
+ },
+ "credits": "bangcorrupt — https://freesound.org/s/833612/ (CC0)"
+}
