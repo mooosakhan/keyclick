@@ -99,6 +99,10 @@ jobs:
           [ -s notes.md ] || echo "KeyClick $VERSION" > notes.md
         env:
           VERSION: ${{ needs.version.outputs.value }}
+      # Stable names, so the website's releases/latest/download links never change.
+      - run: |
+          cp dist/KeyClick-Setup-*.exe dist/KeyClick-Setup.exe
+          cp dist/KeyClick-*.dmg dist/KeyClick.dmg
       - run: ls -la dist
       - uses: softprops/action-gh-release@v2
         with:

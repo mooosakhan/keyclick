@@ -216,3 +216,10 @@ footer .brand svg { width: 26px; height: 20px; }
   .after { margin: 32px 0 64px; }
   footer .wrap { flex-direction: column; justify-content: center; gap: 6px; height: auto; padding: 24px 0; }
 }
+
+/* download: other platforms and non-Linux install steps */
+.download .alt .link { padding: 0; border: 0; background: none; font: inherit; color: var(--text); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.download .alt .link:hover { text-decoration-color: var(--text); }
+.terminal-head .label { padding: 0 10px; font-weight: 500; color: var(--text); }
+.install-steps { margin: 0; padding: 16px 16px 16px 36px; display: grid; gap: 10px; font-size: 14.5px; color: var(--muted); }
+.install-steps li::marker { font: 500 13px var(--mono); color: var(--subtle); }

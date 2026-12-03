@@ -5,13 +5,13 @@ import "./globals.css";
 const geist = Geist({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-geist" });
 const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-geist-mono" });
 
-const title = "KeyClick — Mechanical keyboard sounds for Linux";
+const title = "KeyClick — Mechanical keyboard sounds for any keyboard";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")),
   title,
   description:
-    "KeyClick plays a recorded mechanical switch on every keypress, in every app. 47 switches, stereo placement, low latency. For Linux on X11 and Wayland.",
+    "KeyClick plays a recorded mechanical switch on every keypress, in every app. 47 switches, stereo placement, low latency. For Linux, Windows and macOS.",
   icons: { icon: { url: "/assets/logo.svg", type: "image/svg+xml" } },
   openGraph: {
     title,
