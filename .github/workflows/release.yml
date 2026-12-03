@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: sudo apt-get update && sudo apt-get install -y libportaudio2
+      - run: sudo apt-get update && sudo apt-get install -y libportaudio2 libegl1 libxkbcommon0
       - run: pip install -r app/requirements.txt
       - run: PYTHON="$(which python)" packaging/linux/build-deb.sh
       - run: packaging/linux/build-tarball.sh
