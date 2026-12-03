@@ -1,0 +1,24 @@
+[project]
+name = "keyclick"
+version = "1.0.3"
+description = "Mechanical keyboard sounds for any keyboard, in every app."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Moosa Khan" }]
+requires-python = ">=3.10"
+
+[project.urls]
+Homepage = "https://github.com/mooosakhan/keyclick"
+Issues = "https://github.com/mooosakhan/keyclick/issues"
+
+# The app runs as a script folder (app/main.py), not an installed package;
+# dependencies live in app/requirements.txt. This file holds tool settings.
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["app"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]

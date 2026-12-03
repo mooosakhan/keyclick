@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KeyClick — Mechanical keyboard sounds for Linux</title>
+<meta name="description" content="KeyClick plays a recorded mechanical switch on every keypress, in every app. 47 switches, stereo placement, low latency. For Linux on X11 and Wayland.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="KeyClick — Mechanical keyboard sounds for Linux">
+<meta property="og:description" content="47 recorded switches, stereo placement and low latency. Try it in your browser.">
+<meta property="og:image" content="assets/app.png">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #ffffff;
+  --bg-alt: #f7f7f6;
+  --text: #0a0a0a;
+  --muted: #5d5d63;
+  --subtle: #8e8e94;
+  --border: #e7e7e5;
+  --border-strong: #d4d4d1;
+  --ink: #0a0a0a;
+  --ink-hover: #2b2b2e;
+  --case: #e9e9e6;
+  --cap: #ffffff;
+  --cap-edge: #cfcfcb;
+  --mod: #f3f3f1;
+  --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+a { color: inherit; text-decoration: none; }
+button, select { font: inherit; color: inherit; }
+[id] { scroll-margin-top: 72px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+.wrap { width: min(1080px, 100% - 48px); margin-inline: auto; }
+
+/* nav */
+.nav { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border); }
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; font-size: 15px; letter-spacing: -.01em; }
+.brand svg { width: 31px; height: 24px; }
+.logo-mark { --logo-ink: #111827; --logo-fill: #ffffff; cursor: pointer; flex: none; }
+.logo-mark.pressed { --logo-up: 0; --logo-down: 1; }
+.nav-links { display: flex; align-items: center; gap: 28px; font-size: 14px; color: var(--muted); }
+.nav-links a:not(.btn):hover { color: var(--text); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 40px; padding: 0 18px; border-radius: 8px; border: 1px solid transparent;
+  font-size: 14.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background-color .15s, border-color .15s;
+}
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn-primary { background: var(--ink); color: #fff; }
+.btn-primary:hover { background: var(--ink-hover); }
+.btn-secondary { background: var(--bg); border-color: var(--border-strong); color: var(--text); }
+.btn-secondary:hover { background: var(--bg-alt); }
+.btn-sm { height: 34px; padding: 0 14px; font-size: 13.5px; }
+.btn-lg { height: 46px; padding: 0 22px; font-size: 15px; }
+
+/* hero */
+.hero { padding: 88px 0 0; }
+.hero-head { display: grid; grid-template-columns: 1.15fr 1fr; gap: 56px; align-items: end; }
+.tag {
+  display: inline-flex; align-items: center; gap: 8px; height: 26px; padding: 0 10px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--bg);
+  font: 500 12.5px var(--sans); color: var(--muted);
+}
+.tag .sep { width: 1px; height: 12px; background: var(--border); }
+.tag b { color: var(--text); font-weight: 500; }
+h1 { margin: 20px 0 0; font-size: clamp(38px, 5.2vw, 60px); line-height: 1.04; letter-spacing: -.035em; font-weight: 600; }
+.hero-copy p { margin: 0; color: var(--muted); font-size: 17px; max-width: 30em; }
+.actions { margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* demo */
+.demo { margin-top: 56px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-alt); }
+.demo-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--bg); border-radius: 14px 14px 0 0;
+}
+.field { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--muted); }
+.select { position: relative; display: block; }
+.select select {
+  appearance: none; -webkit-appearance: none; height: 34px; min-width: 210px; padding: 0 34px 0 12px;
+  border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); color: var(--text);
+  font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.select select:hover { border-color: var(--subtle); }
+.select svg { position: absolute; right: 11px; top: 50%; width: 14px; height: 14px; margin-top: -7px; pointer-events: none; color: var(--muted); }
+.switches-row { display: flex; align-items: center; gap: 10px; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; flex: none;
+  border: 1px solid var(--border-strong); background: var(--bg); cursor: pointer; color: var(--text);
+}
+.icon-btn:hover { background: var(--bg-alt); }
+.icon-btn svg { width: 14px; height: 14px; }
+.opts { display: flex; align-items: center; gap: 18px; }
+.check { position: relative; display: inline-flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--muted); cursor: pointer; user-select: none; }
+.check input { position: absolute; opacity: 0; pointer-events: none; }
+.track { position: relative; width: 30px; height: 18px; border-radius: 9px; background: var(--border-strong); transition: background-color .15s; }
+.track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.check input:checked + .track { background: var(--ink); }
+.check input:checked + .track::after { transform: translateX(12px); }
+.check input:focus-visible + .track { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.readout {
+  display: flex; align-items: center; gap: 16px; margin: 18px 18px 0; height: 52px; padding: 0 16px;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+}
+.typed { flex: 1; min-width: 0; overflow: hidden; white-space: pre; display: flex; justify-content: flex-start; font: 400 17px var(--mono); }
+.typed.overflow { justify-content: flex-end; }
+.typed .hint { flex: 1; color: var(--subtle); font-family: var(--sans); font-size: 15px; }
+.caret { display: inline-block; width: 2px; height: 1.15em; margin-left: 1px; background: var(--ink); align-self: center; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.stats { display: flex; align-items: center; gap: 16px; font: 400 12px var(--mono); color: var(--subtle); flex: none; }
+.pan { display: inline-flex; align-items: center; gap: 7px; }
+.pan i { position: relative; width: 48px; height: 2px; background: var(--border-strong); }
+.pan i b { position: absolute; top: -3px; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--ink); transition: left .12s ease-out; }
+.stat-wpm { min-width: 52px; text-align: right; }
+
+/* keyboard: sized with container units so it scales to any width */
+.board-wrap { padding: 18px; container-type: inline-size; }
+.board {
+  --pad: max(6px, 1.2cqw);
+  --u: calc((100cqw - 2 * var(--pad) - 2px) / 15);
+  --g: max(2px, calc(var(--u) * .08));
+  display: flex; flex-direction: column; gap: var(--g); padding: var(--pad);
+  background: var(--case); border: 1px solid var(--border-strong); border-radius: max(8px, calc(var(--u) * .3));
+  user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.row { display: flex; gap: var(--g); }
+.key {
+  --w: 1;
+  flex: var(--w) 1 0; min-width: 0; height: calc(var(--u) * .9); padding: 0; border: 0; cursor: pointer;
+  position: relative; border-radius: max(4px, calc(var(--u) * .14));
+  background: var(--cap-edge);
+}
+.key .cap {
+  position: absolute; inset: 0 0 max(2px, calc(var(--u) * .07)) 0; border-radius: inherit;
+  background: var(--cap); border: 1px solid var(--cap-edge);
+  display: flex; align-items: flex-start; justify-content: flex-start; overflow: hidden;
+  padding: calc(var(--u) * .12) calc(var(--u) * .16);
+  font: 500 clamp(8px, calc(var(--u) * .22), 13px)/1 var(--sans); color: #3f3f44;
+  transition: background-color .18s, color .18s;
+}
+.key.mod .cap { background: var(--mod); color: var(--muted); align-items: flex-end; font-weight: 400; }
+.key.down .cap { inset: max(1px, calc(var(--u) * .045)) 0 max(1px, calc(var(--u) * .025)) 0; background: var(--ink); border-color: var(--ink); color: #fff; transition: none; }
+.key.home .cap::after { content: ""; position: absolute; left: 50%; bottom: 16%; width: 20%; margin-left: -10%; height: 1.5px; background: currentColor; opacity: .45; border-radius: 1px; }
+
+/* features */
+.section { padding: 112px 0 0; }
+.eyebrow { font: 500 13px var(--sans); color: var(--muted); margin: 0 0 12px; }
+h2 { margin: 0; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; letter-spacing: -.03em; font-weight: 600; max-width: 20ch; }
+.shot { margin: 48px 0 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg-alt); }
+.shot img { display: block; width: 100%; height: auto; }
+.features { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 48px; border-top: 1px solid var(--border); }
+.feature { padding: 28px 32px 0 0; }
+.feature + .feature { padding-left: 32px; border-left: 1px solid var(--border); }
+.feature h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.feature p { margin: 0; color: var(--muted); font-size: 15px; }
+kbd { font: 500 12px var(--mono); padding: 1px 6px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; color: var(--text); background: var(--bg); }
+
+/* download */
+.download { margin: 112px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 48px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-alt); }
+.download p { margin: 14px 0 0; color: var(--muted); max-width: 28em; }
+.download .alt { font-size: 14px; margin-top: 18px; }
+.download .alt a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.download .alt a:hover { text-decoration-color: var(--text); }
+.tabs { display: flex; gap: 2px; }
+.tab { height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; cursor: pointer; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { background: var(--bg-alt); color: var(--text); }
+.terminal pre[hidden] { display: none; }
+.after { margin: 40px 0 96px; }
+.after h3 { margin: 0 0 16px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: step; }
+.steps li { counter-increment: step; padding: 20px; border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 6px; }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--ink); color: #fff; font: 500 12.5px var(--mono); margin-bottom: 6px; }
+.steps b { font-weight: 600; font-size: 15px; }
+.steps span { color: var(--muted); font-size: 14.5px; }
+.terminal-head .tabs + .btn { margin-left: 8px; }
+.terminal { border: 1px solid var(--border); border-radius: 10px; background: var(--bg); overflow: hidden; }
+.terminal-head { display: flex; align-items: center; justify-content: space-between; height: 46px; padding: 0 6px 0 6px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+.terminal pre { margin: 0; padding: 16px; font: 400 13.5px/1.8 var(--mono); overflow-x: auto; }
+.terminal .c, .terminal .p { color: var(--subtle); }
+.terminal .p { user-select: none; }
+
+footer { border-top: 1px solid var(--border); }
+footer .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; font-size: 13.5px; color: var(--subtle); }
+footer .brand { font-size: 14px; color: var(--muted); }
+footer .brand svg { width: 26px; height: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .caret { animation: none; }
+}
+@media (max-width: 880px) {
+  .hero { padding-top: 56px; }
+  .hero-head { grid-template-columns: 1fr; gap: 20px; }
+  .features { grid-template-columns: 1fr; }
+  .feature, .feature + .feature { padding: 24px 0; border-left: 0; }
+  .feature + .feature { border-top: 1px solid var(--border); }
+  .download { grid-template-columns: 1fr; padding: 28px; gap: 28px; }
+  .steps { grid-template-columns: 1fr; }
+  .section { padding-top: 88px; }
+}
+@media (max-width: 600px) {
+  .wrap { width: calc(100% - 32px); }
+  .nav-links a:not(.btn) { display: none; }
+  .demo { margin-top: 40px; }
+  .demo-bar { padding: 10px; gap: 12px; }
+  .switches-row, .field, .select { flex: 1; min-width: 0; }
+  .select select { min-width: 0; width: 100%; }
+  .field > span:first-child { display: none; }
+  .opts { width: 100%; justify-content: flex-start; gap: 22px; }
+  .readout { margin: 12px 10px 0; height: 46px; padding: 0 12px; }
+  .stat-wpm { display: none; }
+  .board-wrap { padding: 10px; }
+  .key.mod .cap { font-size: 0; }
+  .download { margin: 80px 0 0; }
+  .after { margin: 32px 0 64px; }
+  footer .wrap { flex-direction: column; justify-content: center; gap: 6px; height: auto; padding: 24px 0; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 126 98" fill="none"><path d="M23 10H103A20 10.7 0 0 1 123 20.7V84.5A20 10.7 0 0 1 103 95.2H23A20 10.7 0 0 1 3 84.5V20.7A20 10.7 0 0 1 23 10Z" fill="var(--logo-ink)"/><path d="M23 11H103A19 10.17 0 0 1 122 21.16V63.04A19 10.17 0 0 1 103 73.2H23A19 10.17 0 0 1 4 63.04V21.16A19 10.17 0 0 1 23 11Z" fill="var(--logo-fill)" stroke="var(--logo-ink)" stroke-width="2"/><g style="opacity: var(--logo-up, 1)"><path d="M33 2H93A15 8.03 0 0 1 108 10.03V58.13A15 8.03 0 0 1 93 66.15H33A15 8.03 0 0 1 18 58.13V10.03A15 8.03 0 0 1 33 2Z" fill="var(--logo-ink)"/><path d="M33 3H93A14 7.49 0 0 1 107 10.49V41.66A14 7.49 0 0 1 93 49.15H33A14 7.49 0 0 1 19 41.66V10.49A14 7.49 0 0 1 33 3Z" fill="var(--logo-fill)" stroke="var(--logo-ink)" stroke-width="2"/></g><path style="opacity: var(--logo-down, 0)" d="M33.5 19.5H92.5A14 7.49 0 0 1 106.5 26.99V57.16A14 7.49 0 0 1 92.5 64.65H33.5A14 7.49 0 0 1 19.5 57.16V26.99A14 7.49 0 0 1 33.5 19.5Z" fill="var(--logo-fill)" stroke="var(--logo-ink)" stroke-width="4"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v8m0 0L4.75 7.25M8 10.5l3.25-3.25M3 13.5h10"/></symbol>
+  <symbol id="i-play" viewBox="0 0 16 16"><path d="M5 3.2v9.6c0 .4.45.65.8.43l7.4-4.8a.5.5 0 0 0 0-.86L5.8 2.77A.5.5 0 0 0 5 3.2z" fill="currentColor"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></symbol>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="KeyClick home"><svg class="logo-mark" role="img" aria-label="KeyClick logo"><use href="#logo"/></svg>KeyClick</a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#demo">Demo</a>
+      <a href="#features">Features</a>
+      <a class="btn btn-primary btn-sm" href="#download">Download</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div class="hero-head">
+        <div>
+          <span class="tag"><b>v1.0</b><span class="sep"></span>Linux · X11 and Wayland</span>
+          <h1>Mechanical keyboard sounds, on any keyboard.</h1>
+        </div>
+        <div class="hero-copy">
+          <p>KeyClick plays a recorded switch on every keypress, in every app, with minimal latency. Try it below by typing or clicking the keys.</p>
+          <div class="actions">
+            <a class="btn btn-primary btn-lg" href="https://github.com/mooosakhan/keyclick/releases/latest/download/keyclick.deb" download><svg><use href="#i-dl"/></svg>Download for Linux</a>
+            <a class="btn btn-secondary btn-lg" href="#features">Learn more</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="demo" id="demo">
+        <div class="demo-bar">
+          <div class="switches-row">
+            <label class="field"><span>Switch</span>
+              <span class="select"><select id="switch" aria-label="Switch sound"></select><svg><use href="#i-chev"/></svg></span>
+            </label>
+            <button class="icon-btn" id="sample" title="Play a sample" aria-label="Play a sample"><svg><use href="#i-play"/></svg></button>
+          </div>
+          <div class="opts">
+            <label class="check"><input type="checkbox" id="spatial" checked><span class="track"></span>Stereo</label>
+            <label class="check"><input type="checkbox" id="sound" checked><span class="track"></span>Sound</label>
+          </div>
+        </div>
+        <div class="readout">
+          <div class="typed" id="typed"><span class="hint" id="hint">Start typing to hear it</span></div>
+          <div class="stats"><span class="pan" title="Stereo position">L<i><b id="pandot"></b></i>R</span><span class="stat-wpm" id="wpm">0 wpm</span></div>
+        </div>
+        <div class="board-wrap"><div class="board" id="board" aria-label="Interactive keyboard"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <p class="eyebrow">Features</p>
+      <h2>Small, quiet when you need it, and fast.</h2>
+      <figure class="shot"><img src="assets/app.png" width="2160" height="1400" alt="The KeyClick app showing its sound library and settings" loading="lazy"></figure>
+      <div class="features">
+        <div class="feature">
+          <h3>47 recorded switches</h3>
+          <p>Linear, tactile and clicky switches. Each key has several recorded takes and its own release sound, so repeats never sound looped.</p>
+        </div>
+        <div class="feature">
+          <h3>Positioned in stereo</h3>
+          <p>Keys on the left of your keyboard sound from the left, keys on the right from the right, just like a real board on your desk.</p>
+        </div>
+        <div class="feature">
+          <h3>Runs in the background</h3>
+          <p>Lives in the system tray. Mute from anywhere with <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>K</kbd>, set quiet hours, or launch it at login.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap" id="download">
+    <div class="download">
+      <div>
+        <h2>Download KeyClick</h2>
+        <p>Version 1.0 for Ubuntu 24.04 and later, and Debian. 1.2 MB. Works on X11 and Wayland.</p>
+        <div class="actions">
+          <a class="btn btn-primary btn-lg" href="https://github.com/mooosakhan/keyclick/releases/latest/download/keyclick.deb" download><svg><use href="#i-dl"/></svg>Download .deb</a>
+        </div>
+        <p class="alt">Another distribution? <a href="https://github.com/mooosakhan/keyclick/releases/latest/download/keyclick-linux.tar.gz" download>Download the .tar.gz</a> and use the “Other Linux” steps.</p>
+      </div>
+      <div class="terminal">
+        <div class="terminal-head">
+          <div class="tabs" role="tablist" aria-label="Install steps">
+            <button class="tab" role="tab" aria-selected="true" data-tab="deb">Ubuntu / Debian</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="tar">Other Linux</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="copy">Copy</button>
+        </div>
+<pre data-panel="deb"><span class="c"># In the folder you downloaded to</span>
+<span class="p">$ </span>cd ~/Downloads
+<span class="p">$ </span>sudo apt install ./keyclick.deb</pre>
+<pre data-panel="tar" hidden><span class="c"># In the folder you downloaded to</span>
+<span class="p">$ </span>cd ~/Downloads
+<span class="p">$ </span>tar xzf keyclick-linux.tar.gz
+<span class="p">$ </span>keyclick/app/install.sh</pre>
+      </div>
+    </div>
+
+    <div class="after">
+      <h3>After installing</h3>
+      <ol class="steps">
+        <li><b>KeyClick opens</b><span>It starts as soon as the install finishes, and lives in your apps after that. On a first install, log out and back in once so it hears typing in every app.</span></li>
+        <li><b>Pick a sound</b><span>Choose a switch in the Library, then type anywhere: browser, editor, chat.</span></li>
+        <li><b>Leave it running</b><span>Closing the window keeps it in the top bar. Mute from anywhere with <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>K</kbd>.</span></li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="brand"><svg class="logo-mark" role="img" aria-label="KeyClick logo"><use href="#logo"/></svg>KeyClick</span>
+    <span>© 2026 KeyClick</span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------------------------------------------------------------- data
+  const NAMES = {
+    creme: "Crème", holythock: "Holy Thock", boxthunder: "Box Thunder", marbleclack: "Marble Clack",
+    model87: "Model ’87", dome45: "Dome 45", blueleaf: "Blue Leaf", officeblue: "Office Blue", brownbump: "Brown Bump",
+  };
+  const GROUPS = {
+    Signature: ["creme", "holythock", "onyx", "tealwave", "cashmere", "marbleclack", "boxthunder", "model87", "dome45", "blueleaf", "officeblue", "brownbump"],
+    Linear: ["pudding", "marble", "raindrop", "graphite", "velvet", "porcelain", "nougat", "obsidian", "jade", "silk", "glacier", "moss", "sonata"],
+    Tactile: ["walnut", "bubble", "biscuit", "boulder", "panther", "truffle", "kumo", "ember"],
+    Clicky: ["firefly", "switchblade", "telegraph", "ratchet", "beamline", "canary", "dynamo"],
+    Playful: ["arcade", "pond", "pixel", "marimba", "bubblewrap", "raygun", "kalimba"],
+  };
+  const nice = n => NAMES[n] || n[0].toUpperCase() + n.slice(1);
+
+  // [code, label, width, class]
+  const ROWS = [
+    [["Backquote","`"],["Digit1","1"],["Digit2","2"],["Digit3","3"],["Digit4","4"],["Digit5","5"],["Digit6","6"],["Digit7","7"],["Digit8","8"],["Digit9","9"],["Digit0","0"],["Minus","-"],["Equal","="],["Backspace","backspace",2,"mod"]],
+    [["Tab","tab",1.5,"mod"],["KeyQ","Q"],["KeyW","W"],["KeyE","E"],["KeyR","R"],["KeyT","T"],["KeyY","Y"],["KeyU","U"],["KeyI","I"],["KeyO","O"],["KeyP","P"],["BracketLeft","["],["BracketRight","]"],["Backslash","\\",1.5]],
+    [["CapsLock","caps",1.75,"mod"],["KeyA","A"],["KeyS","S"],["KeyD","D"],["KeyF","F",1,"home"],["KeyG","G"],["KeyH","H"],["KeyJ","J",1,"home"],["KeyK","K"],["KeyL","L"],["Semicolon",";"],["Quote","'"],["Enter","enter",2.25,"mod"]],
+    [["ShiftLeft","shift",2.25,"mod"],["KeyZ","Z"],["KeyX","X"],["KeyC","C"],["KeyV","V"],["KeyB","B"],["KeyN","N"],["KeyM","M"],["Comma",","],["Period","."],["Slash","/"],["ShiftRight","shift",2.75,"mod"]],
+    [["ControlLeft","ctrl",1.25,"mod"],["MetaLeft","super",1.25,"mod"],["AltLeft","alt",1.25,"mod"],["Space","",6.25,"mod"],["AltRight","alt",1.25,"mod"],["MetaRight","super",1.25,"mod"],["ContextMenu","menu",1.25,"mod"],["ControlRight","ctrl",1.25,"mod"]],
+  ];
+
+  // ---------------------------------------------------------------- keyboard DOM
+  const board = document.getElementById("board");
+  const keyEl = {}, keyPan = {}, keyChar = {};
+  ROWS.forEach(row => {
+    const r = document.createElement("div");
+    r.className = "row";
+    let x = 0;
+    row.forEach(([code, label, w = 1, cls = ""]) => {
+      const k = document.createElement("button");
+      k.className = "key " + cls;
+      k.style.setProperty("--w", w);
+      k.tabIndex = -1;
+      k.dataset.code = code;
+      k.setAttribute("aria-label", label || "space");
+      k.innerHTML = `<span class="cap">${label}</span>`;
+      r.appendChild(k);
+      keyEl[code] = k;
+      keyPan[code] = ((x + w / 2) / 15) * 2 - 1;
+      keyChar[code] = code === "Space" ? " " : (label.length === 1 ? label.toLowerCase() : "");
+      x += w;
+    });
+    board.appendChild(r);
+  });
+
+  // ---------------------------------------------------------------- audio
+  let ctx = null, master;
+  let current = "creme", spatial = true, soundOn = true;
+  const sounds = {}, loading = {};
+  let manifest = null;
+
+  function ensureCtx() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+      master = ctx.createGain();
+      master.gain.value = 0.9;
+      master.connect(ctx.destination);
+      loadSwitch(current);
+    }
+    if (ctx.state === "suspended") ctx.resume();
+  }
+
+  async function getManifest() {
+    if (!manifest) manifest = await fetch("sounds/manifest.json").then(r => r.json());
+    return manifest;
+  }
+
+  function loadSwitch(name) {
+    if (!ctx) return Promise.resolve(null);
+    return (loading[name] ??= fetchSwitch(name));
+  }
+
+  async function fetchSwitch(name) {
+    const [np, nr] = (await getManifest())[name] || [0, 0];
+    const get = f => fetch(`sounds/${name}/${f}.wav`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b));
+    const s = {
+      press: await Promise.all([...Array(np).keys()].map(i => get("p" + i))),
+      release: await Promise.all([...Array(nr).keys()].map(i => get("r" + i))),
+      last: 0,
+    };
+    sounds[name] = s;
+    return s;
+  }
+
+  function play(buf, gain, pan, delay = 0) {
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = 1 + (Math.random() * 2 - 1) * 0.02;
+    const g = ctx.createGain();
+    g.gain.value = gain;
+    src.connect(g);
+    if (ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      g.connect(p);
+      p.connect(master);
+    } else {
+      g.connect(master);
+    }
+    src.start(ctx.currentTime + delay);
+  }
+
+  function press(code, down) {
+    ensureCtx();
+    const pan = spatial ? (keyPan[code] ?? 0) * 0.75 : 0;
+    if (down) setPan(pan);
+    const s = sounds[current];
+    if (!soundOn || !s) return;
+    if (down && s.press.length) {
+      s.last = Math.floor(Math.random() * s.press.length);
+      play(s.press[s.last], 1, pan);
+    } else if (!down && s.release.length) {
+      play(s.release[Math.min(s.last, s.release.length - 1)], 0.6, pan);
+    }
+  }
+
+  function sample() {
+    ensureCtx();
+    loadSwitch(current).then(s => {
+      if (!s || !soundOn || !s.press.length) return;
+      const i = Math.floor(Math.random() * s.press.length);
+      play(s.press[i], 1, 0);
+      if (s.release.length) play(s.release[Math.min(i, s.release.length - 1)], 0.6, 0, 0.09);
+    });
+  }
+
+  // ---------------------------------------------------------------- controls
+  const sel = document.getElementById("switch");
+  sel.innerHTML = Object.entries(GROUPS).map(([g, ns]) =>
+    `<optgroup label="${g}">${ns.map(n => `<option value="${n}">${nice(n)}</option>`).join("")}</optgroup>`
+  ).join("");
+  sel.value = current;
+  sel.addEventListener("change", () => { current = sel.value; sel.blur(); sample(); });
+  document.getElementById("sample").addEventListener("click", e => { e.currentTarget.blur(); sample(); });
+  document.getElementById("spatial").addEventListener("change", e => { spatial = e.target.checked; e.target.blur(); if (!spatial) setPan(0); });
+  document.getElementById("sound").addEventListener("change", e => { soundOn = e.target.checked; e.target.blur(); });
+
+  // ---------------------------------------------------------------- readout
+  const typedEl = document.getElementById("typed");
+  const hint = document.getElementById("hint");
+  const textSpan = document.createElement("span");
+  const caret = document.createElement("span");
+  caret.className = "caret";
+  let text = "", stamps = [];
+
+  function type(code) {
+    if (hint.isConnected) { hint.remove(); typedEl.append(textSpan, caret); }
+    if (code === "Backspace") text = text.slice(0, -1);
+    else if (code === "Enter") text = "";
+    else if (keyChar[code]) { text += keyChar[code]; stamps.push(performance.now()); }
+    textSpan.textContent = text.slice(-80);
+    // Start on the left; once the line is full, keep the newest characters in view.
+    typedEl.classList.toggle("overflow", textSpan.offsetWidth + caret.offsetWidth > typedEl.clientWidth);
+    updateWpm();
+  }
+  const wpmEl = document.getElementById("wpm");
+  function updateWpm() {
+    const now = performance.now();
+    stamps = stamps.filter(t => now - t < 8000);
+    if (stamps.length < 3) { wpmEl.textContent = "0 wpm"; return; }
+    const span = Math.max(2000, now - stamps[0]);
+    wpmEl.textContent = `${Math.round(stamps.length / 5 / (span / 60000))} wpm`;
+  }
+  setInterval(updateWpm, 1000);
+  const pandot = document.getElementById("pandot");
+  function setPan(p) { pandot.style.left = `${50 + p * 50}%`; }
+
+  // ---------------------------------------------------------------- logo
+  // The logo is a keycap: it sinks while any key is held, and can be pressed itself.
+  const logos = document.querySelectorAll(".logo-mark");
+  let pressedCount = 0;
+  function logoDown(delta) {
+    pressedCount = Math.max(0, pressedCount + delta);
+    logos.forEach(l => l.classList.toggle("pressed", pressedCount > 0));
+  }
+  logos.forEach(l => l.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    logoDown(1);
+    press("Space", true);
+    const up = () => { logoDown(-1); press("Space", false); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+    addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
+  }));
+
+  // ---------------------------------------------------------------- input: physical keys
+  const held = new Set();
+  const isField = el => el && (["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) && el.type !== "checkbox" || el.isContentEditable);
+  document.addEventListener("keydown", e => {
+    if (isField(e.target) || !keyEl[e.code]) return;
+    const shortcut = e.ctrlKey || e.metaKey || e.altKey;
+    if (!shortcut && ["Space", "Quote", "Slash", "Tab", "Backspace", "Backquote"].includes(e.code)) e.preventDefault();
+    if (e.repeat || held.has(e.code)) return;
+    held.add(e.code);
+    keyEl[e.code].classList.add("down");
+    logoDown(1);
+    press(e.code, true);
+    if (!shortcut) type(e.code);
+  });
+  document.addEventListener("keyup", e => {
+    if (!held.delete(e.code)) return;
+    logoDown(-1);
+    keyEl[e.code]?.classList.remove("down");
+    press(e.code, false);
+  });
+  addEventListener("blur", () => { held.forEach(c => keyEl[c]?.classList.remove("down")); held.clear(); logoDown(-Infinity); });
+
+  // ---------------------------------------------------------------- input: pointer / touch
+  board.addEventListener("pointerdown", e => {
+    const k = e.target.closest(".key");
+    if (!k) return;
+    e.preventDefault();
+    k.setPointerCapture?.(e.pointerId);
+    const code = k.dataset.code;
+    k.classList.add("down");
+    logoDown(1);
+    press(code, true);
+    type(code);
+    const up = () => {
+      k.classList.remove("down");
+      logoDown(-1);
+      press(code, false);
+      k.removeEventListener("pointerup", up);
+      k.removeEventListener("pointercancel", up);
+    };
+    k.addEventListener("pointerup", up);
+    k.addEventListener("pointercancel", up);
+  });
+
+  // ---------------------------------------------------------------- misc
+  const tabs = document.querySelectorAll(".tab");
+  tabs.forEach(t => t.addEventListener("click", () => {
+    tabs.forEach(o => o.setAttribute("aria-selected", String(o === t)));
+    document.querySelectorAll("pre[data-panel]").forEach(p => (p.hidden = p.dataset.panel !== t.dataset.tab));
+  }));
+  document.getElementById("copy").addEventListener("click", async e => {
+    const b = e.currentTarget;
+    const pre = document.querySelector("pre[data-panel]:not([hidden])");
+    const cmds = [...pre.querySelectorAll(".p")].map(p => p.nextSibling.textContent.split("\n")[0]).join("\n");
+    try { await navigator.clipboard.writeText(cmds); b.textContent = "Copied"; }
+    catch { b.textContent = "Select to copy"; }
+    setTimeout(() => (b.textContent = "Copy"), 1600);
+  });
+
+  // Fetch the manifest early, and start audio on the first click anywhere so the
+  // first keystroke already has sounds decoded.
+  getManifest().catch(() => {});
+  addEventListener("pointerdown", ensureCtx, { capture: true, once: true });
+})();
+</script>
+</body>
+</html>

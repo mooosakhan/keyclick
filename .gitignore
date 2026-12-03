@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.build-venv-*/
+.ruff_cache/
+.pytest_cache/
+
+# Build output
+dist/
+packaging/build/
+packaging/dist/
+*.spec.bak
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+
+# Local Claude Code config
+.claude/

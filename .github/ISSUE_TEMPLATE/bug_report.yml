@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: KeyClick version
+      placeholder: "1.0.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Ubuntu / Debian, Other Linux, macOS, Windows]
+    validations:
+      required: true
+  - type: input
+    id: os-details
+    attributes:
+      label: OS version and session
+      placeholder: "Ubuntu 24.04, GNOME on Wayland"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Terminal output
+      description: Run KeyClick from a terminal (`keyclick` or `python app/main.py`) and paste any errors.
+      render: text
