@@ -18,6 +18,8 @@ import numpy as np
 
 SAMPLE_RATE = 48000
 _PRESS_RE = re.compile(r"^(?P<switch>.+)_v(?P<n>\d+)$")
+# Listed first, in this order; every other switch follows alphabetically.
+FEATURED = ("blue", "blue-low", "brown", "brown-low", "clear", "red", "tactile-strong", "thocky")
 
 
 @dataclass
@@ -34,7 +36,8 @@ class SoundLibrary:
 
     @property
     def names(self) -> list[str]:
-        return sorted(self.switches)
+        featured = [n for n in FEATURED if n in self.switches]
+        return featured + sorted(n for n in self.switches if n not in FEATURED)
 
     def get(self, name: str) -> SwitchSounds | None:
         return self.switches.get(name)
