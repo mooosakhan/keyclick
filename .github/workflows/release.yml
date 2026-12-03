@@ -104,7 +104,7 @@ jobs:
           cp dist/KeyClick-Setup-*.exe dist/KeyClick-Setup.exe
           cp dist/KeyClick-*.dmg dist/KeyClick.dmg
       - run: ls -la dist
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ needs.version.outputs.value }}
           name: KeyClick ${{ needs.version.outputs.value }}
