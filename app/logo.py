@@ -1,7 +1,7 @@
 """The KeyClick logo: a square keycap with an up and a pressed state.
 
 Kept as SVG path data and rendered with QtSvg so the mark stays identical to
-website/assets/logo.svg at any size or colour.
+website/public/assets/logo.svg at any size or colour.
 """
 from __future__ import annotations
 

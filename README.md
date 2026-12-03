@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="website/assets/logo.svg" width="72" alt="KeyClick logo">
+  <img src="website/public/assets/logo.svg" width="72" alt="KeyClick logo">
 </p>
 
 <h1 align="center">KeyClick</h1>
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="website/assets/app.png" width="720" alt="KeyClick window">
+  <img src="website/public/assets/app.png" width="720" alt="KeyClick window">
 </p>
 
 KeyClick plays a recorded mechanical switch on every keypress, system-wide,
@@ -84,7 +84,7 @@ On Linux you also need `sudo apt install libportaudio2` and
 app/          the application (Python / PyQt6)
 sounds/       switch recordings: wavtrim/ (press) and wavrel/ (release)
 packaging/    build scripts for .deb, .tar.gz, macOS .dmg and Windows installer
-website/      the static landing page with an in-browser demo
+website/      the Next.js landing page with an in-browser demo
 docs/         architecture, building and release notes
 .github/      CI, release automation, issue and PR templates
 ```
