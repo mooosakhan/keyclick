@@ -12,11 +12,26 @@ export const metadata: Metadata = {
   title,
   description:
     "KeyClick plays a recorded mechanical switch on every keypress, in every app. 47 switches, stereo placement, low latency. For Linux, Windows and macOS.",
-  icons: { icon: { url: "/assets/logo.svg", type: "image/svg+xml" } },
+  icons: {
+    icon: [
+      { url: "/assets/logo.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   openGraph: {
+    type: "website",
+    siteName: "KeyClick",
     title,
     description: "47 recorded switches, stereo placement and low latency. Try it in your browser.",
-    images: ["/assets/app.png"],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "KeyClick: mechanical keyboard sounds, on any keyboard" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description: "47 recorded switches, stereo placement and low latency. Try it in your browser.",
+    images: ["/og.png"],
   },
 };
 

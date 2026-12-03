@@ -1,0 +1,303 @@
+<!doctype html>
+<!--
+  KeyClick launch kit. Every asset is a frame in this one page, picked with ?a=<name>.
+  Rendered to PNG by render.sh (headless Chrome); open it in a browser to preview.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KeyClick launch kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff; --bg-alt: #f7f7f6; --text: #0a0a0a; --muted: #5d5d63; --subtle: #8e8e94;
+    --border: #e7e7e5; --border-strong: #d4d4d1; --cap-edge: #cfcfcb;
+    --sans: "Geist", ui-sans-serif, system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; }
+  body { font-family: var(--sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+  .frame { position: relative; overflow: hidden; display: none; }
+  .frame.on { display: block; }
+  body.all .frame { display: block; margin: 0 0 40px; outline: 1px solid #ddd; }
+
+  /* paper: off-white with a faint dot grid */
+  .paper {
+    background:
+      radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, transparent 1.4px) 0 0 / 22px 22px,
+      linear-gradient(#fbfbfa, #f3f3f1);
+  }
+  .ink { background: radial-gradient(120% 90% at 70% 10%, #232325, #0b0b0c 70%); color: #f5f5f4; }
+
+  .brand { display: inline-flex; align-items: center; gap: .45em; font-weight: 600; letter-spacing: -.02em; }
+  .brand svg { width: 1.3em; height: 1em; }
+  .tag {
+    display: inline-flex; align-items: center; gap: .6em; height: 2.1em; padding: 0 .8em;
+    border: 1px solid var(--border-strong); border-radius: .5em; background: #fff;
+    font-weight: 500; color: var(--muted); white-space: nowrap;
+  }
+  .tag b { color: var(--text); font-weight: 600; }
+  .tag .dot { width: .5em; height: .5em; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 .25em rgba(34,197,94,.18); }
+  .tag .sep { width: 1px; height: 1em; background: var(--border-strong); }
+  .ink .tag { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); color: #a8a8ad; }
+  .ink .tag b { color: #fff; }
+  h1 { margin: 0; font-weight: 600; letter-spacing: -.045em; line-height: .98; }
+  .muted { color: var(--muted); }
+  .ink .muted { color: #9d9da3; }
+
+  /* keyboard, same caps as the site demo but sized by --p (key pitch in px) */
+  .board {
+    --p: 64px; --g: calc(var(--p) * .12); --pad: calc(var(--p) * .28);
+    display: inline-flex; flex-direction: column; gap: var(--g); padding: var(--pad);
+    background: linear-gradient(#1f1f20, #141415); border-radius: calc(var(--p) * .42);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px #0b0b0b,
+      0 calc(var(--p) * .6) calc(var(--p) * 1.2) calc(var(--p) * -.3) rgba(0,0,0,.45),
+      0 calc(var(--p) * .15) calc(var(--p) * .3) rgba(0,0,0,.2);
+  }
+  .row { display: flex; gap: var(--g); }
+  .key {
+    --w: 1; --lift: calc(var(--p) * .08);
+    flex: none; position: relative; width: calc(var(--w) * var(--p) - var(--g)); height: calc(var(--p) - var(--g));
+    border-radius: calc(var(--p) * .17); background: #0e0e0e; box-shadow: 0 1px 1px rgba(0,0,0,.6);
+  }
+  .cap {
+    position: absolute; inset: 0 0 var(--lift); border-radius: inherit;
+    background: linear-gradient(#333334, #29292a);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.35), 0 var(--lift) 0 #1f1f1f;
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(var(--p) * .13) calc(var(--p) * .17);
+    font: 500 calc(var(--p) * .27)/1 var(--sans); color: #dcdcdc;
+  }
+  .key.mod .cap { justify-content: flex-start; align-items: flex-end; font-size: calc(var(--p) * .19); font-weight: 400; color: #8d8d8d; }
+  .key.accent { background: #8f8f8f; }
+  .key.accent .cap { background: linear-gradient(#ececec, #cfcfcf); box-shadow: inset 0 1px 0 #fff, 0 var(--lift) 0 #a5a5a5; color: #3a3a3a; }
+  .key.down .cap { inset: calc(var(--lift) * .8) 0 calc(var(--lift) * .2); background: linear-gradient(#444446, #39393a); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 calc(var(--lift) * .2) 0 #1f1f1f; }
+  .key.accent.down .cap { background: linear-gradient(#f6f6f6, #e2e2e2); color: #111; }
+  .key.down::before {
+    content: ""; position: absolute; inset: -60%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255,255,255,.2), transparent);
+  }
+  /* sound rings around a pressed key */
+  .key.ring::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 260%; aspect-ratio: 1; translate: -50% -50%;
+    border-radius: 50%; pointer-events: none;
+    width: 340%;
+    background: radial-gradient(circle, transparent 0 21%, rgba(255,255,255,.16) 21.4% 22%, transparent 22.4% 33%,
+      rgba(255,255,255,.09) 33.4% 34%, transparent 34.4% 45%, rgba(255,255,255,.045) 45.4% 46%, transparent 46.4%);
+  }
+  .home .cap::after { content: ""; position: absolute; left: 40%; width: 20%; bottom: 16%; height: 2px; border-radius: 1px; background: currentColor; opacity: .45; }
+
+  /* single big keycaps (light) */
+  .bigcap {
+    --s: 150px; --lift: calc(var(--s) * .09);
+    position: relative; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .2);
+    background: var(--cap-edge); box-shadow: 0 calc(var(--s) * .2) calc(var(--s) * .3) calc(var(--s) * -.12) rgba(0,0,0,.35);
+  }
+  .bigcap > span {
+    position: absolute; inset: 0 0 var(--lift); border-radius: inherit;
+    background: linear-gradient(#ffffff, #f1f1ef);
+    box-shadow: inset 0 0 0 1px var(--border-strong), inset 0 2px 0 #fff;
+    display: flex; align-items: center; justify-content: center;
+    font: 600 calc(var(--s) * .44)/1 var(--sans); letter-spacing: -.03em; color: var(--text);
+  }
+  .bigcap.dark { background: #000; }
+  .bigcap.dark > span { background: linear-gradient(#3a3a3c, #1d1d1f); box-shadow: inset 0 0 0 1px #0a0a0a, inset 0 2px 0 rgba(255,255,255,.12); color: #fff; }
+  .bigcap.down > span { inset: calc(var(--lift) * .75) 0 calc(var(--lift) * .25); }
+  .bigcap.down { box-shadow: 0 calc(var(--s) * .08) calc(var(--s) * .14) calc(var(--s) * -.08) rgba(0,0,0,.3); }
+
+  .wave { display: flex; align-items: center; gap: var(--gap, 5px); height: var(--h, 60px); }
+  .wave i { display: block; width: var(--bw, 4px); border-radius: 99px; background: currentColor; }
+
+  .shot { border-radius: 14px; overflow: hidden; border: 1px solid var(--border-strong); background: #fff;
+    box-shadow: 0 40px 80px -30px rgba(0,0,0,.35), 0 8px 20px -8px rgba(0,0,0,.12); }
+  .shot img { display: block; width: 100%; }
+  .chrome { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 14px; border-bottom: 1px solid var(--border); background: #fafaf9; }
+  .chrome i { width: 11px; height: 11px; border-radius: 50%; background: #dcdcd9; }
+
+  .feat { border: 1px solid var(--border-strong); border-radius: 18px; background: #fff; padding: 30px; }
+  .feat h3 { margin: 0 0 8px; font-size: 26px; letter-spacing: -.025em; font-weight: 600; }
+  .feat p { margin: 0; font-size: 18px; line-height: 1.45; color: var(--muted); }
+  kbd {
+    display: inline-flex; align-items: center; height: 1.6em; padding: 0 .45em; border-radius: .3em;
+    font: 500 .85em var(--sans); background: linear-gradient(#fff, #f4f4f2);
+    box-shadow: inset 0 0 0 1px var(--border-strong), 0 2px 0 var(--cap-edge); color: var(--text);
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="logo" viewBox="0 0 126 98" fill="none"><path d="M23 10H103A20 10.7 0 0 1 123 20.7V84.5A20 10.7 0 0 1 103 95.2H23A20 10.7 0 0 1 3 84.5V20.7A20 10.7 0 0 1 23 10Z" fill="var(--li,#111827)"/><path d="M23 11H103A19 10.17 0 0 1 122 21.16V63.04A19 10.17 0 0 1 103 73.2H23A19 10.17 0 0 1 4 63.04V21.16A19 10.17 0 0 1 23 11Z" fill="var(--lf,#fff)" stroke="var(--li,#111827)" stroke-width="2"/><path d="M33 2H93A15 8.03 0 0 1 108 10.03V58.13A15 8.03 0 0 1 93 66.15H33A15 8.03 0 0 1 18 58.13V10.03A15 8.03 0 0 1 33 2Z" fill="var(--li,#111827)"/><path d="M33 3H93A14 7.49 0 0 1 107 10.49V41.66A14 7.49 0 0 1 93 49.15H33A14 7.49 0 0 1 19 41.66V10.49A14 7.49 0 0 1 33 3Z" fill="var(--lf,#fff)" stroke="var(--li,#111827)" stroke-width="2"/></symbol>
+</svg>
+
+<!-- ============ OG image 1200x630 ============ -->
+<section class="frame paper" data-a="og" style="width:1200px;height:630px">
+  <div style="position:absolute;left:72px;top:64px;font-size:30px" class="brand"><svg><use href="#logo"/></svg>KeyClick</div>
+  <div style="position:absolute;left:72px;top:168px;width:600px">
+    <h1 style="font-size:76px">Mechanical keyboard sounds, on any keyboard.</h1>
+    <p class="muted" style="margin:28px 0 0;font-size:25px;line-height:1.4;max-width:21em">A recorded switch on every keypress, in every app. Free and open source.</p>
+  </div>
+  <div style="position:absolute;left:72px;bottom:60px;font-size:18px;display:flex;gap:10px">
+    <span class="tag"><b>47</b> switches</span>
+    <span class="tag">Stereo</span>
+    <span class="tag">Windows · macOS · Linux</span>
+  </div>
+  <div style="position:absolute;left:720px;top:40px;transform:rotate(-16deg) skewX(8deg);transform-origin:0 0">
+    <div class="board" data-board="og" style="--p:72px"></div>
+  </div>
+</section>
+
+<!-- ============ X / Twitter header 1500x500 ============ -->
+<section class="frame ink" data-a="x-header" style="width:1500px;height:500px">
+  <div style="position:absolute;right:-40px;top:-30px;transform:rotate(-10deg) skewX(10deg);transform-origin:100% 0;opacity:.95">
+    <div class="board" data-board="full" style="--p:66px"></div>
+  </div>
+  <div style="position:absolute;inset:0;background:linear-gradient(90deg,#0b0b0c 30%,rgba(11,11,12,.85) 45%,transparent 75%)"></div>
+  <div style="position:absolute;left:400px;top:170px;--li:#fff;--lf:#0b0b0c">
+    <div class="brand" style="font-size:34px;color:#fff"><svg><use href="#logo"/></svg>KeyClick</div>
+    <h1 style="font-size:58px;margin-top:20px;color:#fff">Every keypress,<br>a real switch.</h1>
+  </div>
+</section>
+
+<!-- ============ Product Hunt gallery 1270x760 (1) hero ============ -->
+<section class="frame paper" data-a="gallery-1" style="width:1270px;height:760px">
+  <div style="position:absolute;left:0;right:0;top:70px;text-align:center">
+    <span class="tag" style="font-size:17px"><span class="dot"></span><b>Now live</b><span class="sep"></span>Free and open source</span>
+    <h1 style="font-size:80px;margin:26px auto 0;max-width:13ch">Mechanical keyboard sounds, on any keyboard.</h1>
+  </div>
+  <div style="position:absolute;left:50%;top:400px;translate:-50% 0;transform:perspective(1400px) rotateX(38deg);transform-origin:50% 0">
+    <div class="board" data-board="hero" style="--p:68px"></div>
+  </div>
+</section>
+
+<!-- ============ gallery (2) the app ============ -->
+<section class="frame ink" data-a="gallery-2" style="width:1270px;height:760px">
+  <div style="position:absolute;left:72px;top:80px;width:360px">
+    <p class="muted" style="margin:0 0 14px;font-size:18px;font-weight:500">The library</p>
+    <h1 style="font-size:54px;color:#fff">47 recorded switches.</h1>
+    <p class="muted" style="margin:24px 0 0;font-size:20px;line-height:1.5">Linear, tactile and clicky. Every key has several recorded takes and its own release sound, so repeats never sound looped.</p>
+    <div class="wave" data-wave="34" style="margin-top:44px;color:#5b5b60;--h:54px"></div>
+  </div>
+  <div class="shot" style="position:absolute;left:480px;top:80px;width:900px">
+    <div class="chrome"><i></i><i></i><i></i></div>
+    <img src="../public/assets/app.png" alt="">
+  </div>
+</section>
+
+<!-- ============ gallery (3) features ============ -->
+<section class="frame paper" data-a="gallery-3" style="width:1270px;height:760px">
+  <div style="position:absolute;left:72px;right:72px;top:64px">
+    <h1 style="font-size:56px">Small, quiet when you need it,<br>and fast.</h1>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:44px">
+      <div class="feat">
+        <div class="wave" style="--h:46px;margin-bottom:26px;justify-content:space-between" data-stereo></div>
+        <h3>Positioned in stereo</h3>
+        <p>Keys on the left sound from the left, keys on the right from the right.</p>
+      </div>
+      <div class="feat">
+        <div class="wave" data-wave="22" style="--h:46px;margin-bottom:26px;color:#111"></div>
+        <h3>Natural variation</h3>
+        <p>Random takes and a slight pitch shift on every keystroke.</p>
+      </div>
+      <div class="feat">
+        <div style="height:46px;margin-bottom:26px;display:flex;gap:8px;align-items:center;font-size:22px"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>K</kbd></div>
+        <h3>Out of your way</h3>
+        <p>Lives in the tray. Mute from anywhere, quiet hours, launch at login.</p>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:50%;top:560px;translate:-50% 0;transform:perspective(1400px) rotateX(40deg);transform-origin:50% 0">
+    <div class="board" data-board="og" style="--p:76px"></div>
+  </div>
+</section>
+
+<!-- ============ square launch post 1080x1080 ============ -->
+<section class="frame paper" data-a="square" style="width:1080px;height:1080px">
+  <div style="position:absolute;left:0;right:0;top:110px;text-align:center">
+    <span class="tag" style="font-size:20px"><span class="dot"></span><b>KeyClick 1.0</b><span class="sep"></span>out now</span>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:300px;display:flex;justify-content:center;gap:22px">
+    <div class="bigcap"><span>C</span></div>
+    <div class="bigcap down"><span>L</span></div>
+    <div class="bigcap"><span>I</span></div>
+    <div class="bigcap dark down"><span>C</span></div>
+    <div class="bigcap"><span>K</span></div>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:560px;text-align:center">
+    <h1 style="font-size:70px;margin:0 auto">Mechanical keyboard sounds,<br>on any keyboard.</h1>
+    <p class="muted" style="margin:30px 0 0;font-size:26px">47 switches · stereo · Windows, macOS, Linux</p>
+  </div>
+</section>
+
+<!-- ============ app icon 1024 ============ -->
+<section class="frame" data-a="icon" style="width:1024px;height:1024px;background:transparent">
+  <div style="position:absolute;inset:64px;border-radius:200px;background:linear-gradient(#ffffff,#ececea);box-shadow:inset 0 0 0 3px #d4d4d1,inset 0 -14px 0 #dcdcd9;display:flex;align-items:center;justify-content:center">
+    <svg style="width:640px;height:498px;margin-top:20px"><use href="#logo"/></svg>
+  </div>
+</section>
+
+<script>
+  // ANSI 60%-ish layout; [label, width, class]
+  const ROWS = [
+    [["Esc",1,"mod accent"],"1","2","3","4","5","6","7","8","9","0","-","=",["Back",2,"mod"]],
+    [["Tab",1.5,"mod"],"Q","W","E","R","T","Y","U","I","O","P","[","]",["\\",1.5]],
+    [["Caps",1.75,"mod"],"A","S","D",["F",1,"home"],"G","H",["J",1,"home"],"K","L",";","'",["Enter",2.25,"mod accent"]],
+    [["Shift",2.25,"mod"],"Z","X","C","V","B","N","M",",",".","/",["Shift",2.75,"mod"]],
+    [["Ctrl",1.25,"mod"],["Alt",1.25,"mod"],["Cmd",1.25,"mod"],["",6.25],["Cmd",1.25,"mod"],["Alt",1.25,"mod"],["Fn",1.25,"mod"],["Ctrl",1.25,"mod"]],
+  ];
+  // which keys are mid-press in each board
+  const PRESSED = {
+    og: { down: ["K","E","Y","C","L","I"], ring: ["K","C"] },
+    full: { down: ["K","Y","L","I"], ring: ["Y"] },
+    hero: { down: ["K","E","Y"," ","Enter"], ring: ["K","Enter"] },
+  };
+  document.querySelectorAll("[data-board]").forEach(b => {
+    const p = PRESSED[b.dataset.board] || { down: [], ring: [] };
+    const seen = {};
+    for (const r of ROWS) {
+      const row = document.createElement("div"); row.className = "row";
+      for (const k of r) {
+        const [label, w, cls] = Array.isArray(k) ? k : [k, 1, ""];
+        const id = label || " ";
+        const key = document.createElement("div");
+        key.className = "key " + (cls || "");
+        key.style.setProperty("--w", w);
+        // only the first occurrence of a label is pressed
+        if (!seen[id] && p.down.includes(id)) key.classList.add("down");
+        if (!seen[id] && p.ring.includes(id)) key.classList.add("ring");
+        seen[id] = 1;
+        key.innerHTML = `<span class="cap">${label}</span>`;
+        row.appendChild(key);
+      }
+      b.appendChild(row);
+    }
+  });
+  // decaying click waveform like the app's library cards
+  document.querySelectorAll("[data-wave]").forEach(w => {
+    const n = +w.dataset.wave; let s = 7;
+    const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    for (let i = 0; i < n; i++) {
+      const env = i < 2 ? .5 + i * .5 : Math.exp(-(i - 1) / (n / 4));
+      const bar = document.createElement("i");
+      bar.style.height = Math.max(8, 100 * env * (.6 + .4 * rnd())) + "%";
+      bar.style.opacity = .35 + .65 * env;
+      w.appendChild(bar);
+    }
+  });
+  // stereo: loud on the left, fading right
+  document.querySelectorAll("[data-stereo]").forEach(w => {
+    for (let i = 0; i < 22; i++) {
+      const t = i / 21, bar = document.createElement("i");
+      bar.style.height = (14 + 86 * Math.abs(Math.sin(i * 1.7)) * (1 - t * .8)) + "%";
+      bar.style.background = `color-mix(in srgb, #111 ${100 - t * 75}%, #ccc)`;
+      w.appendChild(bar);
+    }
+  });
+
+  const a = new URLSearchParams(location.search).get("a");
+  if (a) document.querySelector(`[data-a="${a}"]`).classList.add("on");
+  else document.body.classList.add("all");
+</script>
+</body>
+</html>
