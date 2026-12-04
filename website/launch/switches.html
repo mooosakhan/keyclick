@@ -1,0 +1,458 @@
+<!doctype html>
+<!--
+  KeyClick "Which switch are you?" video, animated with Motion. Same contract as video.html:
+  window.seek(t) draws the frame at t seconds and window.EVENTS lists the presses for the sound track.
+  Render with: node launch/video.mjs switches
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KeyClick switch video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
+<style>
+  :root {
+    --muted: #9d9da3; --subtle: #6b6b71; --accent: #f5a524;
+    --sans: "Geist", ui-sans-serif, system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { font-family: var(--sans); color: #f5f5f4; -webkit-font-smoothing: antialiased; }
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0;
+    background: radial-gradient(120% 90% at 70% 0%, #232325, #0b0b0c 70%);
+  }
+  #glow { position: absolute; inset: -200px; background: radial-gradient(40% 45% at 72% 52%, var(--accent), transparent 70%); opacity: .13; }
+  .abs { position: absolute; }
+  .center { left: 0; right: 0; display: flex; justify-content: center; }
+  h1 { margin: 0; font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+  .brand { display: inline-flex; align-items: center; gap: .4em; font-weight: 600; letter-spacing: -.035em; }
+  .brand svg { width: 1.3em; height: 1em; overflow: visible; }
+
+  /* hook */
+  #hook { top: 300px; flex-direction: column; align-items: center; text-align: center; }
+  #hook .pre { font-size: 40px; font-weight: 500; color: var(--muted); letter-spacing: -.02em; }
+  #hook h1 { margin-top: 26px; font-size: 150px; }
+  #soundon { margin-top: 56px; display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 22px; border-radius: 14px;
+    border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); font: 500 26px var(--sans); color: #d6d6d9; }
+  #soundon svg { width: 28px; height: 28px; }
+
+  /* round text */
+  .round { left: 150px; top: 300px; width: 680px; }
+  .round .num { font: 500 24px var(--mono); color: var(--subtle); letter-spacing: .04em; }
+  .round .type { margin-top: 30px; display: inline-flex; align-items: center; gap: 10px; height: 46px; padding: 0 18px; border-radius: 11px;
+    font: 600 22px var(--sans); letter-spacing: .02em; text-transform: uppercase; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+  .round .type i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  .round h1 { margin-top: 26px; font-size: 168px; }
+  .round .desc { margin-top: 26px; font-size: 40px; color: var(--muted); letter-spacing: -.02em; }
+  .round .for { margin-top: 44px; font-size: 34px; font-weight: 500; color: #e6e6e8; letter-spacing: -.015em; display: flex; gap: 14px; align-items: center; }
+  .round .for span { color: var(--subtle); }
+
+  /* rapid fire */
+  #rapid { left: 150px; top: 330px; width: 680px; }
+  #rapid .pre { font-size: 40px; color: var(--muted); font-weight: 500; letter-spacing: -.02em; }
+  #rapidName { margin-top: 30px; font-size: 150px; white-space: nowrap; }
+  #rapidCount { margin-top: 36px; font: 500 28px var(--mono); color: var(--subtle); }
+
+  /* keyboard rig: readout, board, waveform */
+  #rig { left: 880px; top: 236px; width: 920px; }
+  #readout { height: 72px; display: flex; align-items: center; gap: 16px; padding: 0 22px; border-radius: 14px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); font: 400 28px/1 var(--mono); white-space: pre; overflow: hidden; }
+  #swname { flex: none; font: 600 17px var(--sans); color: var(--accent); padding: 7px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  #caret { display: inline-block; width: 3px; height: 32px; margin-left: 2px; background: #f5f5f4; vertical-align: -5px; }
+  #boardwrap { margin-top: 34px; perspective: 1600px; display: flex; justify-content: center; }
+  .board {
+    --p: 58px; --g: calc(var(--p) * .12); --pad: calc(var(--p) * .28);
+    position: relative; display: inline-flex; flex-direction: column; gap: var(--g); padding: var(--pad); transform-origin: 50% 0;
+    background: linear-gradient(#232325, #161617); border-radius: calc(var(--p) * .42);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 1px rgba(255,255,255,.07), 0 40px 80px -30px rgba(0,0,0,.8);
+  }
+  .krow { display: flex; gap: var(--g); }
+  .key {
+    --w: 1; --lift: calc(var(--p) * .08); --d: 0;
+    flex: none; position: relative; width: calc(var(--w) * var(--p) - var(--g)); height: calc(var(--p) - var(--g));
+    border-radius: calc(var(--p) * .17); background: #0e0e0e; box-shadow: 0 1px 1px rgba(0,0,0,.6);
+  }
+  .cap {
+    position: absolute; inset: 0 0 var(--lift); border-radius: inherit;
+    transform: translateY(calc(var(--d) * var(--lift) * .85));
+    background: linear-gradient(#353537, #2a2a2b);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.35), 0 calc((1 - var(--d) * .85) * var(--lift)) 0 #1f1f1f;
+    filter: brightness(calc(1 + var(--d) * .4));
+    display: flex; align-items: center; justify-content: center; padding: calc(var(--p) * .13) calc(var(--p) * .17);
+    font: 500 calc(var(--p) * .27)/1 var(--sans); color: #dcdcdc;
+  }
+  .key.mod .cap { justify-content: flex-start; align-items: flex-end; font-size: calc(var(--p) * .19); font-weight: 400; color: #8d8d8d; }
+  .key.accent { background: #8f8f8f; }
+  .key.accent .cap { background: linear-gradient(#ececec, #cfcfcf); box-shadow: inset 0 1px 0 #fff, 0 calc((1 - var(--d) * .85) * var(--lift)) 0 #a5a5a5; color: #333; }
+  .home .cap::after { content: ""; position: absolute; left: 40%; width: 20%; bottom: 16%; height: 2px; border-radius: 1px; background: currentColor; opacity: .45; }
+  .ring {
+    position: absolute; width: calc(var(--p) * 3.6); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, transparent 0 21%, color-mix(in srgb, var(--accent) 55%, transparent) 21.4% 22.6%, transparent 23% 33%,
+      color-mix(in srgb, var(--accent) 30%, transparent) 33.4% 34.4%, transparent 34.8% 45%, color-mix(in srgb, var(--accent) 15%, transparent) 45.4% 46.2%, transparent 46.6%);
+  }
+  #wave { margin-top: 44px; height: 130px; display: flex; align-items: center; justify-content: space-between; }
+  #wave i { display: block; width: 8px; border-radius: 99px; background: var(--accent); }
+
+  /* closing card */
+  #cta { top: 210px; flex-direction: column; align-items: center; text-align: center; }
+  #cta .brand { font-size: 56px; }
+  #cta h1 { margin-top: 40px; font-size: 136px; }
+  #bar { margin-top: 64px; width: 980px; height: 96px; display: flex; align-items: center; gap: 20px; padding: 0 30px; border-radius: 20px;
+    background: #f5f5f4; color: #0a0a0a; box-shadow: 0 30px 60px -20px rgba(0,0,0,.7), 0 0 0 6px rgba(255,255,255,.06); font: 400 40px/1 var(--mono); text-align: left; }
+  #bar svg { width: 30px; height: 30px; flex: none; color: #5d5d63; }
+  #bar .go { margin-left: auto; flex: none; height: 56px; padding: 0 22px; display: flex; align-items: center; border-radius: 12px;
+    font: 500 24px var(--sans); color: #fff; background: linear-gradient(#343436, #1d1d1f); --d: 0;
+    transform: translateY(calc(var(--d) * 4px)); box-shadow: 0 calc((1 - var(--d)) * 5px) 0 #000; }
+  #urlCaret { display: inline-block; width: 3px; height: 44px; margin-left: 2px; background: #0a0a0a; vertical-align: -7px; }
+  #cta .sub { margin-top: 44px; font-size: 32px; color: var(--muted); letter-spacing: -.015em; }
+  #cta .sub b { color: #f5f5f4; font-weight: 500; }
+  #cta .gh { margin-top: 22px; font: 400 26px var(--mono); color: var(--subtle); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="logo" viewBox="0 0 126 98" fill="none" overflow="visible"><path d="M23 10H103A20 10.7 0 0 1 123 20.7V84.5A20 10.7 0 0 1 103 95.2H23A20 10.7 0 0 1 3 84.5V20.7A20 10.7 0 0 1 23 10Z" fill="#fff"/><path d="M23 11H103A19 10.17 0 0 1 122 21.16V63.04A19 10.17 0 0 1 103 73.2H23A19 10.17 0 0 1 4 63.04V21.16A19 10.17 0 0 1 23 11Z" fill="#0b0b0c" stroke="#fff" stroke-width="2"/><g style="transform:translateY(calc(var(--d, 0) * 9px))"><path d="M33 2H93A15 8.03 0 0 1 108 10.03V58.13A15 8.03 0 0 1 93 66.15H33A15 8.03 0 0 1 18 58.13V10.03A15 8.03 0 0 1 33 2Z" fill="#fff"/><path d="M33 3H93A14 7.49 0 0 1 107 10.49V41.66A14 7.49 0 0 1 93 49.15H33A14 7.49 0 0 1 19 41.66V10.49A14 7.49 0 0 1 33 3Z" fill="#0b0b0c" stroke="#fff" stroke-width="2"/></g></symbol>
+</svg>
+
+<div id="stage">
+  <div id="glow"></div>
+
+  <div id="hook" class="abs center">
+    <div class="pre">Every switch sounds different.</div>
+    <h1>Which one are you?</h1>
+    <div id="soundon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>Sound on</div>
+  </div>
+
+  <div id="rounds"></div>
+
+  <div id="rapid" class="abs">
+    <div class="pre">…or try them all.</div>
+    <h1 id="rapidName"></h1>
+    <div id="rapidCount"></div>
+  </div>
+
+  <div id="rig" class="abs">
+    <div id="readout"><span id="swname"></span><span><span id="typed"></span><span id="caret"></span></span></div>
+    <div id="boardwrap"><div class="board" id="board"></div></div>
+    <div id="wave"></div>
+  </div>
+
+  <div id="cta" class="abs center">
+    <div class="brand"><svg id="ctaLogo"><use href="#logo"/></svg>KeyClick</div>
+    <h1>Find your sound.</h1>
+    <div id="bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <span><span id="url"></span><span id="urlCaret"></span></span>
+      <span class="go" id="go">Try it live</span>
+    </div>
+    <div class="sub"><b>Free</b> and open source · <b>47</b> switches · Windows, macOS, Linux</div>
+    <div class="gh">github.com/mooosakhan/keyclick</div>
+  </div>
+</div>
+
+<script>
+const { spring, interpolate, cubicBezier, mix } = Motion;
+const clamp = (lo, hi, v) => Math.min(hi, Math.max(lo, v));
+const $ = s => document.querySelector(s);
+
+// ---------- Motion helpers: every value is computed from t ----------
+const expoOut = cubicBezier(.16, 1, .3, 1);
+const easeIn = cubicBezier(.5, 0, .75, 0);
+const springs = {};
+function sp(t, start, cfg = { stiffness: 220, damping: 22 }) {
+  if (t <= start) return 0;
+  const key = JSON.stringify(cfg);
+  const gen = springs[key] ??= spring({ keyframes: [0, 1], ...cfg });
+  const r = gen.next((t - start) * 1000);
+  return r.done ? 1 : r.value;
+}
+const tw = (t, start, dur, a = 0, b = 1, ease = expoOut) => interpolate([start, start + dur], [a, b], { ease })(t);
+function inOut(t, a, b, { dy = 46, out = .4, cfg } = {}) {
+  const i = sp(t, a, cfg), x = tw(t, b, out, 0, 1, easeIn);
+  return { o: clamp(0, 1, i) * (1 - x), y: (1 - i) * dy - x * dy * .5 };
+}
+function rng(seed) {
+  return () => { seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+}
+const rand = rng(23);
+function depth(presses, t) {
+  let p = null;
+  for (const x of presses) if (x[0] <= t) p = x;
+  if (!p) return 0;
+  if (t < p[1]) return tw(t, p[0], .025, 0, 1, x => x);
+  return Math.max(-.15, 1 - sp(t, p[1], { stiffness: 900, damping: 20 }));
+}
+const last = (arr, t) => { let r = arr[0]; for (const x of arr) if (x.t <= t) r = x; return r; };
+
+// ---------- keyboard ----------
+const ROWS = [
+  [["`"],"1","2","3","4","5","6","7","8","9","0","-","=",["back",2,"mod"]],
+  [["tab",1.5,"mod"],"q","w","e","r","t","y","u","i","o","p","[","]",["\\",1.5]],
+  [["caps",1.75,"mod"],"a","s","d",["f",1,"home"],"g","h",["j",1,"home"],"k","l",";","'",["enter",2.25,"mod accent"]],
+  [["shift",2.25,"mod"],"z","x","c","v","b","n","m",",",".","/",["shift ",2.75,"mod"]],
+  [["ctrl",1.25,"mod"],["super",1.25,"mod"],["alt",1.25,"mod"],[" ",6.25,"mod"],["alt ",1.25,"mod"],["super ",1.25,"mod"],["menu",1.25,"mod"],["ctrl ",1.25,"mod"]],
+];
+const KEYS = {};
+const board = $("#board");
+for (const r of ROWS) {
+  const row = document.createElement("div"); row.className = "krow"; let x = 0;
+  for (const k of r) {
+    const [id, w = 1, cls = ""] = Array.isArray(k) ? k : [k];
+    const el = document.createElement("div");
+    el.className = "key " + cls; el.style.setProperty("--w", w);
+    el.innerHTML = `<div class="cap">${id.trim() === "back" ? "backspace" : id.trim()}</div>`;
+    row.append(el);
+    KEYS[id] = { el, pan: ((x + w / 2) / 15) * 2 - 1, presses: [] };
+    x += w;
+  }
+  board.append(row);
+}
+const rings = Array.from({ length: 12 }, () => { const r = document.createElement("div"); r.className = "ring"; board.append(r); return r; });
+const BARS = Array.from({ length: 72 }, () => { const i = document.createElement("i"); $("#wave").append(i); return i; });
+
+// ---------- script ----------
+// Each switch: colour, and how its hit looks on the waveform (loudness, decay, release spike).
+const LOOK = {
+  thocky: { c: "#f5a524", amp: .85, decay: .11, rel: .25 },
+  blue:   { c: "#3b9bff", amp: 1,   decay: .05, rel: .8 },
+  brown:  { c: "#d08a4e", amp: .8,  decay: .07, rel: .4 },
+  red:    { c: "#ff5a5a", amp: .62, decay: .06, rel: .2 },
+  other:  { c: "#e6e6e8", amp: .8,  decay: .07, rel: .4 },
+};
+const ROUNDS = [
+  { sw: "thocky", name: "Thocky", type: "Deep", desc: "Low, round and calm.", who: "The late-night coder.", text: "git commit -m fix", cps: 10 },
+  { sw: "blue", name: "Blue", type: "Clicky", desc: "Sharp, loud, unmistakable.", who: "The one the whole office hears.", text: "hello from the office", cps: 11 },
+  { sw: "brown", name: "Brown", type: "Tactile", desc: "A soft bump on every key.", who: "The writer.", text: "chapter one. it was late.", cps: 11.5 },
+  { sw: "red", name: "Red", type: "Linear", desc: "Smooth and fast. No bump.", who: "The speed typist.", text: "the quick brown fox jumps", cps: 17 },
+];
+const RAPID = ["holythock", "creme", "marble", "cashmere", "glacier", "kalimba", "obsidian", "model87", "panther", "raindrop",
+  "silk", "telegraph", "velvet", "walnut", "jade", "boulder", "canary", "nougat", "pudding", "sonata"];
+const nice = n => n[0].toUpperCase() + n.slice(1);
+
+const EVENTS = [];
+const PRESSES = [];               // every hit, for rings and the waveform: { t0, t1, k, sw, amp }
+const TEXT = [{ t: 0, s: "" }];
+const SWITCH = [{ t: 0, sw: "thocky" }];
+let sw = "thocky";
+function press(id, t, hold = .075 + rand() * .04) {
+  const k = KEYS[id];
+  if (k) k.presses.push([t, t + hold]);
+  const pan = k ? k.pan : 0;
+  PRESSES.push({ t0: t, t1: t + hold, k, sw, amp: .78 + rand() * .22 });
+  EVENTS.push({ t, down: true, sw, pan }, { t: t + hold, down: false, sw, pan });
+  return t + hold;
+}
+function type(str, t, cps) {
+  let s = TEXT.at(-1).s;
+  for (const ch of str) {
+    press(ch, t);
+    s += ch; TEXT.push({ t, s });
+    t += (1 / cps) * (.6 + rand() * .8) + (ch === " " ? .05 : 0) + (".".includes(ch) ? .14 : 0);
+  }
+  return t;
+}
+const clear = t => TEXT.push({ t, s: "" });
+const pick = (name, t) => { sw = name; SWITCH.push({ t, sw: name }); };
+
+const T = { hookOut: 3.4, rigIn: 3.5, rounds: [] };
+// hook: four quick clicks, one per switch, as the title lands
+[["thocky", .9], ["blue", 1.25], ["brown", 1.6], ["red", 1.95]].forEach(([s, at]) => { sw = s; press(" ", at, .1); });
+let t = 3.8;
+for (const r of ROUNDS) {
+  const R = { start: t, sw: r.sw };
+  pick(r.sw, t); clear(t);
+  t = type(r.text, t + .75, r.cps);
+  t = press("enter", t + .3, .12);
+  R.end = t + .9;
+  T.rounds.push(R);
+  t = R.end + .35;
+}
+T.rapid = t;
+pick("other", t); clear(t);
+T.rapidNames = [];
+t += .7;
+RAPID.forEach((name, i) => {
+  sw = name;
+  T.rapidNames.push({ t, name });
+  const letter = name[0];
+  press(KEYS[letter] ? letter : " ", t, .07);
+  t += interpolate([0, RAPID.length - 1], [.34, .13])(i);
+});
+sw = "thocky";
+T.rapidEnd = t + .5;
+T.cta = T.rapidEnd + .5;
+T.urlStart = T.cta + 1.1;
+const URL_TEXT = "key-clicks.vercel.app";
+const urlSnaps = [];
+t = T.urlStart;
+for (let i = 0; i < URL_TEXT.length; i++) {
+  press(URL_TEXT[i], t, .07);
+  urlSnaps.push({ t, s: URL_TEXT.slice(0, i + 1) });
+  t += (1 / 13) * (.6 + rand() * .8);
+}
+T.go = t + .35;
+press("enter", T.go, .14);
+const DURATION = Math.ceil((T.go + 3) * 10) / 10;
+EVENTS.sort((a, b) => a.t - b.t);
+PRESSES.sort((a, b) => a.t0 - b.t0);
+
+// round text blocks
+const roundEls = ROUNDS.map((r, i) => {
+  const el = document.createElement("div");
+  el.className = "round abs";
+  el.style.setProperty("--c", LOOK[r.sw].c);
+  el.innerHTML = `<div class="num">0${i + 1} / 04</div><div class="type"><i></i>${r.type}</div><h1>${r.name}</h1><div class="desc">${r.desc}</div><div class="for"><span>For</span>${r.who.toLowerCase()}</div>`;
+  $("#rounds").append(el);
+  return el;
+});
+const accentAt = t => (LOOK[last(SWITCH, t).sw] || LOOK.other).c;
+
+// ---------- draw one frame ----------
+function seek(t) {
+  const stage = $("#stage");
+  // accent colour follows the current switch, cross-fading on changes
+  const cur = last(SWITCH, t), prevSw = SWITCH[SWITCH.indexOf(cur) - 1];
+  const cNow = (LOOK[cur.sw] || LOOK.other).c, cPrev = prevSw ? (LOOK[prevSw.sw] || LOOK.other).c : cNow;
+  const k = clamp(0, 1, tw(t, cur.t, .5, 0, 1));
+  stage.style.setProperty("--accent", `color-mix(in srgb, ${cNow} ${Math.round(k * 100)}%, ${cPrev})`);
+  $("#glow").style.opacity = t < T.rigIn || t > T.rapidEnd ? .07 : .14;
+
+  // hook
+  {
+    const out = tw(t, T.hookOut, .45, 0, 1, easeIn);
+    const h = $("#hook");
+    h.style.opacity = 1 - out; h.style.transform = `translateY(${-out * 60}px)`; h.style.filter = `blur(${out * 10}px)`;
+    const pre = sp(t, .2), title = sp(t, .75, { stiffness: 180, damping: 18 }), on = sp(t, 2.2, { stiffness: 300, damping: 20 });
+    h.children[0].style.cssText = `opacity:${clamp(0, 1, pre)};transform:translateY(${(1 - pre) * 30}px)`;
+    h.children[1].style.cssText = `opacity:${clamp(0, 1, title)};transform:scale(${mix(.85, 1, title)})`;
+    h.children[2].style.cssText = `opacity:${clamp(0, 1, on)};transform:translateY(${(1 - on) * 24}px)`;
+  }
+
+  // round text
+  roundEls.forEach((el, i) => {
+    const R = T.rounds[i];
+    const kids = [...el.children];
+    const out = tw(t, R.end - .1, .4, 0, 1, easeIn);
+    el.style.opacity = t < R.start ? 0 : 1 - out;
+    el.style.transform = `translateX(${-out * 80}px)`;
+    kids.forEach((c, j) => {
+      const v = sp(t, R.start + j * .09, { stiffness: 260, damping: 24 });
+      c.style.opacity = clamp(0, 1, v);
+      c.style.transform = `translateY(${(1 - v) * 40}px)`;
+    });
+  });
+
+  // rapid fire names
+  {
+    const r = $("#rapid");
+    const v = inOut(t, T.rapid, T.rapidEnd, { dy: 40 });
+    r.style.opacity = v.o; r.style.transform = `translateY(${v.y}px)`;
+    const n = T.rapidNames.filter(x => x.t <= t);
+    const nameEl = $("#rapidName");
+    if (n.length) {
+      const cur = n.at(-1);
+      nameEl.textContent = nice(cur.name);
+      const pop = sp(t, cur.t, { stiffness: 700, damping: 26 });
+      nameEl.style.transform = `translateY(${(1 - pop) * 26}px)`;
+      nameEl.style.opacity = clamp(0, 1, .3 + pop);
+      $("#rapidCount").textContent = `${String(Math.round(mix(5, 47, (n.length - 1) / (RAPID.length - 1)))).padStart(2, "0")} / 47`;
+    } else { nameEl.textContent = ""; $("#rapidCount").textContent = ""; }
+  }
+
+  // keyboard rig
+  {
+    const rig = $("#rig");
+    const i = sp(t, T.rigIn, { stiffness: 120, damping: 18 });
+    const o = tw(t, T.rapidEnd, .55, 0, 1, easeIn);
+    rig.style.opacity = clamp(0, 1, i * 1.4) * (1 - o);
+    rig.style.transform = `translateX(${(1 - i) * 500}px) translateY(${o * 200}px)`;
+    board.style.transform = `rotateX(${mix(40, 18, i) + o * 12}deg)`;
+    for (const key of Object.values(KEYS)) key.el.style.setProperty("--d", depth(key.presses, t).toFixed(3));
+    const recent = PRESSES.filter(p => p.k && p.t0 <= t && t - p.t0 < .55).slice(-rings.length);
+    rings.forEach((r, n) => {
+      const p = recent[n];
+      if (!p) return (r.style.opacity = 0);
+      r.style.left = p.k.el.offsetLeft + p.k.el.offsetWidth / 2 + "px";
+      r.style.top = p.k.el.offsetTop + p.k.el.offsetHeight / 2 + "px";
+      r.style.opacity = tw(t, p.t0, .55, 1, 0);
+      r.style.transform = `scale(${tw(t, p.t0, .55, .35, 1.25)})`;
+    });
+    $("#typed").textContent = last(TEXT, t).s;
+    const typing = PRESSES.some(p => p.t0 <= t && t - p.t0 < .5);
+    $("#caret").style.opacity = typing || Math.floor(t * 2.2) % 2 === 0 ? 1 : 0;
+    const swEl = $("#swname");
+    swEl.textContent = cur.sw === "other" ? (T.rapidNames.filter(x => x.t <= t).at(-1)?.name || "all 47").replace(/^./, c => c.toUpperCase()) : nice(cur.sw);
+
+    // waveform: the last 1.6 s, newest on the right
+    const span = 1.6;
+    BARS.forEach((b, n) => {
+      const tau = t - (BARS.length - 1 - n) * (span / BARS.length);
+      let h = .04 + .02 * Math.sin(n * 1.7 + t * 9);
+      for (const p of PRESSES) {
+        if (p.t0 > tau || tau - p.t0 > 1) continue;
+        const L = LOOK[p.sw] || LOOK.other;
+        h += L.amp * p.amp * Math.exp(-(tau - p.t0) / L.decay);
+        if (tau >= p.t1) h += L.rel * p.amp * .7 * Math.exp(-(tau - p.t1) / (L.decay * .7));
+      }
+      b.style.height = clamp(6, 130, h * 120) + "px";
+      b.style.opacity = .35 + .65 * n / BARS.length;
+    });
+  }
+
+  // closing card: type the live site into a browser bar
+  {
+    const cta = $("#cta");
+    cta.style.visibility = t >= T.cta ? "visible" : "hidden";
+    [...cta.children].forEach((el, i) => {
+      const v = sp(t, T.cta + i * .12, { stiffness: 200, damping: 22 });
+      el.style.opacity = clamp(0, 1, v);
+      el.style.translate = `0 ${(1 - v) * 50}px`;
+    });
+    $("#url").textContent = (urlSnaps.filter(s => s.t <= t).at(-1) || { s: "" }).s;
+    $("#urlCaret").style.opacity = t < T.go && (t > T.urlStart && t < T.go - .2 || Math.floor(t * 2.2) % 2 === 0) ? 1 : 0;
+    $("#go").style.setProperty("--d", depth([[T.go, T.go + .14]], t).toFixed(3));
+    const pulse = tw(t, T.go, .9, 1, 0);
+    $("#bar").style.boxShadow = `0 30px 60px -20px rgba(0,0,0,.7), 0 0 0 ${6 + (1 - pulse) * 30 * (t > T.go ? 1 : 0)}px rgba(255,255,255,${t > T.go ? .06 + pulse * .14 : .06})`;
+    $("#ctaLogo").style.setProperty("--d", depth([[T.cta + .5, T.cta + .6]], t));
+    const fade = tw(t, DURATION - .5, .5, 0, 1, x => x);
+    stage.style.filter = fade ? `opacity(${1 - fade})` : "";
+  }
+}
+
+EVENTS.push({ t: T.cta + .5, down: true, sw: "thocky", pan: 0 }, { t: T.cta + .6, down: false, sw: "thocky", pan: 0 });
+EVENTS.sort((a, b) => a.t - b.t);
+window.seek = seek;
+window.EVENTS = EVENTS;
+window.DURATION = DURATION;
+
+// ---------- preview / render ----------
+const render = new URLSearchParams(location.search).has("render");
+function fit() {
+  const s = render ? 1 : Math.min(innerWidth / 1920, innerHeight / 1080);
+  const st = $("#stage");
+  st.style.transform = `scale(${s})`;
+  st.style.left = (innerWidth - 1920 * s) / 2 + "px";
+  st.style.top = (innerHeight - 1080 * s) / 2 + "px";
+}
+addEventListener("resize", fit); fit();
+document.fonts.ready.then(() => {
+  seek(0);
+  window.ready = true;
+  if (render) return;
+  let start = performance.now(), paused = false, at = 0;
+  addEventListener("keydown", e => {
+    if (e.code === "Space") { paused = !paused; start = performance.now() - at * 1000; }
+    if (e.code === "ArrowRight" || e.code === "ArrowLeft") { at = clamp(0, DURATION, at + (e.code === "ArrowRight" ? 1 : -1)); start = performance.now() - at * 1000; seek(at); }
+  });
+  const loop = () => {
+    if (!paused) { at = ((performance.now() - start) / 1000) % DURATION; seek(at); }
+    requestAnimationFrame(loop);
+  };
+  loop();
+});
+</script>
+</body>
+</html>

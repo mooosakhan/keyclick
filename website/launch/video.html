@@ -1,0 +1,454 @@
+<!doctype html>
+<!--
+  KeyClick demo video, animated with Motion (springs, easings, interpolation).
+  Every frame is a pure function of time: window.seek(t) draws the frame at t seconds,
+  and window.EVENTS lists the key presses for the sound track. video.mjs renders it to MP4.
+  Open it in a browser to preview (space pauses, arrow keys scrub).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KeyClick demo video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
+<style>
+  :root {
+    --text: #0a0a0a; --muted: #5d5d63; --subtle: #8e8e94;
+    --border: #e7e7e5; --border-strong: #d4d4d1; --cap-edge: #cfcfcb;
+    --sans: "Geist", ui-sans-serif, system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+  body { font-family: var(--sans); color: var(--text); -webkit-font-smoothing: antialiased; }
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(0,0,0,.07) 1px, transparent 1.4px) 0 0 / 26px 26px,
+      linear-gradient(#fbfbfa, #f0f0ee);
+  }
+  .abs { position: absolute; }
+  .center { left: 0; right: 0; display: flex; justify-content: center; }
+  h1 { margin: 0; font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+  .brand { display: inline-flex; align-items: center; gap: .4em; font-weight: 600; letter-spacing: -.035em; }
+  .brand svg { width: 1.3em; height: 1em; overflow: visible; }
+
+  /* intro */
+  #intro { top: 330px; flex-direction: column; align-items: center; }
+  #intro .brand { font-size: 128px; }
+  #tagline { margin-top: 44px; font-size: 44px; font-weight: 500; color: var(--muted); letter-spacing: -.02em; display: flex; gap: .28em; }
+  #tagline span { display: inline-block; }
+
+  /* captions */
+  .caption { top: 112px; text-align: center; font-size: 76px; }
+  .caption em { font-style: normal; color: var(--subtle); }
+
+  /* switch chips */
+  #chips { top: 262px; }
+  #chips .row { position: relative; display: flex; gap: 10px; padding: 7px; border-radius: 16px; background: #fff; border: 1px solid var(--border-strong); box-shadow: 0 10px 30px -18px rgba(0,0,0,.3); }
+  #chips .chip { position: relative; z-index: 1; height: 50px; padding: 0 22px; display: flex; align-items: center; border-radius: 11px; font-size: 22px; font-weight: 500; color: var(--muted); }
+  #chips .chip.on { color: #fff; }
+  #pill { position: absolute; z-index: 0; top: 7px; height: 50px; border-radius: 11px; background: linear-gradient(#343436, #1d1d1f); box-shadow: 0 3px 0 #000; }
+
+  /* typed readout */
+  #readout { top: 352px; }
+  #readout .box {
+    width: 1040px; height: 84px; display: flex; align-items: center; gap: 18px; padding: 0 28px;
+    border-radius: 16px; background: #fff; border: 1px solid var(--border-strong);
+    box-shadow: 0 16px 40px -24px rgba(0,0,0,.35);
+    font: 400 34px/1 var(--mono); color: var(--text); white-space: pre; overflow: hidden;
+  }
+  #readout .sw { flex: none; font: 500 18px var(--sans); color: var(--muted); padding: 7px 12px; border-radius: 8px; background: #f3f3f1; border: 1px solid var(--border); }
+  #caret { display: inline-block; width: 3px; height: 40px; margin-left: 2px; background: var(--text); vertical-align: -6px; }
+  #wpm { margin-left: auto; flex: none; font: 500 18px var(--sans); color: var(--subtle); }
+
+  /* keyboard (same caps as the site demo, sized by --p) */
+  #boardwrap { top: 486px; perspective: 1800px; }
+  .board {
+    --p: 82px; --g: calc(var(--p) * .12); --pad: calc(var(--p) * .28);
+    position: relative; display: inline-flex; flex-direction: column; gap: var(--g); padding: var(--pad);
+    background: linear-gradient(#1f1f20, #141415); border-radius: calc(var(--p) * .42); transform-origin: 50% 0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px #0b0b0b,
+      0 calc(var(--p) * .6) calc(var(--p) * 1.2) calc(var(--p) * -.3) rgba(0,0,0,.45),
+      0 calc(var(--p) * .15) calc(var(--p) * .3) rgba(0,0,0,.2);
+  }
+  .krow { display: flex; gap: var(--g); }
+  .key {
+    --w: 1; --lift: calc(var(--p) * .08); --d: 0;
+    flex: none; position: relative; width: calc(var(--w) * var(--p) - var(--g)); height: calc(var(--p) - var(--g));
+    border-radius: calc(var(--p) * .17); background: #0e0e0e; box-shadow: 0 1px 1px rgba(0,0,0,.6);
+  }
+  .cap {
+    position: absolute; inset: 0 0 var(--lift); border-radius: inherit;
+    transform: translateY(calc(var(--d) * var(--lift) * .85));
+    background: linear-gradient(#333334, #29292a);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.09), inset 0 -1px 0 rgba(0,0,0,.35), 0 calc((1 - var(--d) * .85) * var(--lift)) 0 #1f1f1f;
+    filter: brightness(calc(1 + var(--d) * .35));
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(var(--p) * .13) calc(var(--p) * .17);
+    font: 500 calc(var(--p) * .27)/1 var(--sans); color: #dcdcdc;
+  }
+  .key.mod .cap { justify-content: flex-start; align-items: flex-end; font-size: calc(var(--p) * .19); font-weight: 400; color: #8d8d8d; }
+  .key.accent { background: #8f8f8f; }
+  .key.accent .cap { background: linear-gradient(#ececec, #cfcfcf); box-shadow: inset 0 1px 0 #fff, 0 calc((1 - var(--d) * .85) * var(--lift)) 0 #a5a5a5; color: #333; }
+  .home .cap::after { content: ""; position: absolute; left: 40%; width: 20%; bottom: 16%; height: 2px; border-radius: 1px; background: currentColor; opacity: .45; }
+  .ring {
+    position: absolute; width: calc(var(--p) * 3.4); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none; opacity: 0;
+    background: radial-gradient(circle, transparent 0 21%, rgba(255,255,255,.3) 21.4% 22.4%, transparent 22.8% 33%,
+      rgba(255,255,255,.17) 33.4% 34.2%, transparent 34.6% 45%, rgba(255,255,255,.08) 45.4% 46%, transparent 46.4%);
+  }
+
+  /* stereo meter */
+  #meter { top: 380px; align-items: center; gap: 26px; font: 600 26px var(--sans); color: var(--muted); }
+  #meter .track { position: relative; width: 900px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #d4d4d1, #e7e7e5 50%, #d4d4d1); }
+  #meter .tick { position: absolute; left: 50%; top: -9px; width: 2px; height: 24px; background: var(--border-strong); }
+  #meter .dot { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #1d1d1f; box-shadow: 0 0 0 8px rgba(29,29,31,.12); }
+
+  /* closing card */
+  #cta { top: 236px; flex-direction: column; align-items: center; text-align: center; }
+  #cta .brand { font-size: 64px; }
+  #cta h1 { margin-top: 46px; font-size: 128px; }
+  #cta .tags { margin-top: 48px; display: flex; gap: 14px; }
+  .tag { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px; border: 1px solid var(--border-strong); border-radius: 12px; background: #fff; font: 500 24px var(--sans); color: var(--muted); }
+  .tag b { color: var(--text); font-weight: 600; }
+  .btn {
+    --lift: 8px; --d: 0; margin-top: 64px; position: relative; display: inline-flex; align-items: center; gap: 14px;
+    height: 84px; padding: 0 40px; border-radius: 18px; font: 500 32px var(--sans); color: #fff;
+    background: linear-gradient(#343436, #1d1d1f);
+    transform: translateY(calc(var(--d) * (var(--lift) - 2px)));
+    box-shadow: inset 0 0 0 1px #0a0a0a, inset 0 1px 0 rgba(255,255,255,.14), 0 calc((1 - var(--d)) * var(--lift) + var(--d) * 2px) 0 #000, 0 14px 24px -8px rgba(0,0,0,.35);
+  }
+  .btn svg { width: 30px; height: 30px; }
+  #url { margin-top: 40px; font: 400 26px var(--mono); color: var(--subtle); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="logo" viewBox="0 0 126 98" fill="none" overflow="visible"><path d="M23 10H103A20 10.7 0 0 1 123 20.7V84.5A20 10.7 0 0 1 103 95.2H23A20 10.7 0 0 1 3 84.5V20.7A20 10.7 0 0 1 23 10Z" fill="#111827"/><path d="M23 11H103A19 10.17 0 0 1 122 21.16V63.04A19 10.17 0 0 1 103 73.2H23A19 10.17 0 0 1 4 63.04V21.16A19 10.17 0 0 1 23 11Z" fill="#fff" stroke="#111827" stroke-width="2"/><g class="logo-top" style="transform:translateY(calc(var(--d, 0) * 9px))"><path d="M33 2H93A15 8.03 0 0 1 108 10.03V58.13A15 8.03 0 0 1 93 66.15H33A15 8.03 0 0 1 18 58.13V10.03A15 8.03 0 0 1 33 2Z" fill="#111827"/><path d="M33 3H93A14 7.49 0 0 1 107 10.49V41.66A14 7.49 0 0 1 93 49.15H33A14 7.49 0 0 1 19 41.66V10.49A14 7.49 0 0 1 33 3Z" fill="#fff" stroke="#111827" stroke-width="2"/></g></symbol>
+</svg>
+
+<div id="stage">
+  <div id="intro" class="abs center">
+    <div class="brand"><svg id="introLogo"><use href="#logo"/></svg><span id="wordmark">KeyClick</span></div>
+    <div id="tagline"></div>
+  </div>
+
+  <h1 class="abs center caption" data-cap="type">A real switch on every keypress.</h1>
+  <h1 class="abs center caption" data-cap="switches">47 switches.&nbsp;<em>Pick your sound.</em></h1>
+  <h1 class="abs center caption" data-cap="stereo">Positioned in stereo.</h1>
+
+  <div id="chips" class="abs center"><div class="row"><div id="pill"></div></div></div>
+  <div id="readout" class="abs center"><div class="box"><span class="sw" id="swname">Thocky</span><span><span id="typed"></span><span id="caret"></span></span><span id="wpm"></span></div></div>
+  <div id="boardwrap" class="abs center"><div class="board" id="board"></div></div>
+  <div id="meter" class="abs center"><span>L</span><div class="track"><div class="tick"></div><div class="dot" id="dot"></div></div><span>R</span></div>
+
+  <div id="cta" class="abs center">
+    <div class="brand"><svg id="ctaLogo"><use href="#logo"/></svg>KeyClick</div>
+    <h1>Hear every keypress.</h1>
+    <div class="tags">
+      <span class="tag"><b>Free</b> and open source</span>
+      <span class="tag"><b>47</b> switches</span>
+      <span class="tag">Windows · macOS · Linux</span>
+    </div>
+    <div class="btn" id="btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>Download KeyClick</div>
+    <div id="url">github.com/mooosakhan/keyclick</div>
+  </div>
+</div>
+
+<script>
+const { spring, interpolate, cubicBezier, mix } = Motion;
+const clamp = (lo, hi, v) => Math.min(hi, Math.max(lo, v));
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+
+// ---------- Motion helpers: every value is computed from t, so any frame can be drawn on its own ----------
+const expoOut = cubicBezier(.16, 1, .3, 1);
+const easeIn = cubicBezier(.5, 0, .75, 0);
+const springs = {};
+/** Progress 0..1 (with overshoot) of a Motion spring started at `start`. */
+function sp(t, start, cfg = { stiffness: 220, damping: 22 }) {
+  if (t <= start) return 0;
+  const key = JSON.stringify(cfg);
+  const gen = springs[key] ??= spring({ keyframes: [0, 1], ...cfg });
+  const r = gen.next((t - start) * 1000);
+  return r.done ? 1 : r.value;
+}
+/** Eased tween from `a` to `b` over [start, start + dur]. */
+const tw = (t, start, dur, a = 0, b = 1, ease = expoOut) => interpolate([start, start + dur], [a, b], { ease })(t);
+/** Enter with a spring at `a`, leave with an ease-in at `b`. Returns { o, y }. */
+function inOut(t, a, b, { dy = 46, out = .4, cfg } = {}) {
+  const i = sp(t, a, cfg), x = tw(t, b, out, 0, 1, easeIn);
+  return { o: clamp(0, 1, i) * (1 - x), y: (1 - i) * dy - x * dy * .5, i, x };
+}
+function rng(seed) {
+  return () => { seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+}
+const rand = rng(11);
+
+// ---------- keyboard ----------
+const ROWS = [
+  [["`"],"1","2","3","4","5","6","7","8","9","0","-","=",["back",2,"mod"]],
+  [["tab",1.5,"mod"],"q","w","e","r","t","y","u","i","o","p","[","]",["\\",1.5]],
+  [["caps",1.75,"mod"],"a","s","d",["f",1,"home"],"g","h",["j",1,"home"],"k","l",";","'",["enter",2.25,"mod accent"]],
+  [["shift",2.25,"mod"],"z","x","c","v","b","n","m",",",".","/",["shift ",2.75,"mod"]],
+  [["ctrl",1.25,"mod"],["super",1.25,"mod"],["alt",1.25,"mod"],[" ",6.25,"mod"],["alt ",1.25,"mod"],["super ",1.25,"mod"],["menu",1.25,"mod"],["ctrl ",1.25,"mod"]],
+];
+const KEYS = {};
+const board = $("#board");
+for (const r of ROWS) {
+  const row = document.createElement("div"); row.className = "krow"; let x = 0;
+  for (const k of r) {
+    const [id, w = 1, cls = ""] = Array.isArray(k) ? k : [k];
+    const el = document.createElement("div");
+    el.className = "key " + cls; el.style.setProperty("--w", w);
+    el.innerHTML = `<div class="cap">${id.trim() === "back" ? "backspace" : id.trim()}</div>`;
+    row.append(el);
+    KEYS[id] = { el, pan: ((x + w / 2) / 15) * 2 - 1, presses: [] };
+    x += w;
+  }
+  board.append(row);
+}
+const rings = Array.from({ length: 14 }, () => { const r = document.createElement("div"); r.className = "ring"; board.append(r); return r; });
+
+// ---------- script: key presses, typed text, switch changes ----------
+const FEATURED = [["thocky", "Thocky"], ["blue", "Blue"], ["brown", "Brown"], ["red", "Red"], ["tactile-strong", "Tactile"], ["clear", "Clear"], ["blue-low", "Blue Low"], ["brown-low", "Brown Low"]];
+const NAME = Object.fromEntries(FEATURED);
+const EVENTS = [];            // sound track: { t, down, sw, pan }
+const TEXT = [{ t: 0, s: "" }]; // readout snapshots
+const SWITCH = [{ t: 0, sw: "thocky" }];
+let sw = "thocky";
+
+function press(id, t, hold = .075 + rand() * .04) {
+  const k = KEYS[id];
+  if (k) k.presses.push([t, t + hold]);
+  const pan = k ? k.pan : 0;
+  EVENTS.push({ t, down: true, sw, pan }, { t: t + hold, down: false, sw, pan });
+  return t + hold;
+}
+function type(str, t, cps = 11) {
+  let s = TEXT.at(-1).s;
+  for (const ch of str) {
+    press(ch, t);
+    s += ch; TEXT.push({ t, s });
+    t += (1 / cps) * (.6 + rand() * .8) + (ch === " " ? .06 : 0) + (",.".includes(ch) ? .12 : 0);
+  }
+  return t;
+}
+function enter(t) { press("enter", t, .11); TEXT.push({ t, s: "" }); return t; }
+function pick(name, t) { sw = name; SWITCH.push({ t, sw: name }); }
+
+const T = {};
+T.logoPress = 1.15; EVENTS.push({ t: 1.15, down: true, sw, pan: 0 }, { t: 1.25, down: false, sw, pan: 0 });
+T.introOut = 3.1;
+T.boardIn = 3.35;
+T.capType = 3.55;
+T.typeStart = 4.5;
+let t = type("every keypress, a real switch.", T.typeStart, 11.5);
+t = enter(t + .45);
+T.capSwitches = t + .35;
+T.chipsIn = t + .45;
+t += 1.15;
+for (const [name, label] of FEATURED.slice(0, 6)) {
+  pick(name, t);
+  t = type(label.toLowerCase(), t + .32, 12.5);
+  t = type("  ", t, 10);
+  t += .2;
+}
+t = enter(t + .1);
+T.chipsOut = t + .2;
+T.capStereo = t + .35;
+T.meterIn = t + .45;
+t += 1.2;
+pick("brown", t - .3);
+T.sweepStart = t;
+for (const id of ["`","1","2","3","4","5","6","7","8","9","0","-","=","back"]) { press(id, t, .06); t += .085; }
+t += .25;
+for (const id of ["enter","'",";","l","k","j","h","g","f","d","s","a","caps"]) { press(id, t, .06); t += .085; }
+t += .3;
+for (const id of ["shift","z","x","c","shift "]) { press(id, t, .07); t += .16; }
+T.boardOut = t + .45;
+T.cta = T.boardOut + .45;
+pick("thocky", T.cta);
+T.btnPress = T.cta + 1.9;
+EVENTS.push({ t: T.btnPress, down: true, sw, pan: 0 }, { t: T.btnPress + .14, down: false, sw, pan: 0 });
+const DURATION = Math.ceil((T.cta + 4.2) * 10) / 10;
+
+EVENTS.sort((a, b) => a.t - b.t);
+const ALL_PRESSES = Object.values(KEYS).flatMap(k => k.presses.map(p => ({ k, t0: p[0], t1: p[1] }))).sort((a, b) => a.t0 - b.t0);
+const last = (arr, t) => { let r = arr[0]; for (const x of arr) if (x.t <= t) r = x; return r; };
+
+// build chips and tagline
+const chipRow = $("#chips .row");
+const chips = FEATURED.map(([id, label]) => { const c = document.createElement("div"); c.className = "chip"; c.textContent = label; c.dataset.id = id; chipRow.append(c); return c; });
+const words = "Mechanical keyboard sounds, on any keyboard.".split(" ").map(w => { const s = document.createElement("span"); s.textContent = w; $("#tagline").append(s); return s; });
+
+/** How far a key (or button) is pressed at t: 0 up, 1 bottomed out, springs back on release. */
+function depth(presses, t) {
+  let p = null;
+  for (const x of presses) if (x[0] <= t) p = x;
+  if (!p) return 0;
+  if (t < p[1]) return tw(t, p[0], .025, 0, 1, x => x);
+  return Math.max(-.15, 1 - sp(t, p[1], { stiffness: 900, damping: 20 }));
+}
+
+// ---------- draw one frame ----------
+function seek(t) {
+  // intro: logo springs in and clicks, wordmark and tagline follow
+  {
+    const out = tw(t, T.introOut, .45, 0, 1, easeIn);
+    const intro = $("#intro");
+    intro.style.opacity = 1 - out;
+    intro.style.transform = `translateY(${-out * 70}px)`;
+    intro.style.filter = `blur(${out * 10}px)`;
+    const s = sp(t, .15, { stiffness: 260, damping: 16 });
+    const logo = $("#introLogo");
+    logo.style.transform = `scale(${s}) rotate(${(1 - s) * -14}deg)`;
+    logo.style.setProperty("--d", depth([[T.logoPress, T.logoPress + .1]], t));
+    const wm = sp(t, .5, { stiffness: 200, damping: 22 });
+    $("#wordmark").style.cssText = `opacity:${clamp(0, 1, wm)};transform:translateX(${(1 - wm) * -40}px);display:inline-block`;
+    words.forEach((w, i) => {
+      const v = sp(t, 1.45 + i * .08, { stiffness: 240, damping: 24 });
+      w.style.opacity = clamp(0, 1, v); w.style.transform = `translateY(${(1 - v) * 28}px)`;
+    });
+  }
+
+  // captions
+  const caps = { type: [T.capType, T.capSwitches - .3], switches: [T.capSwitches, T.capStereo - .3], stereo: [T.capStereo, T.boardOut] };
+  for (const el of $$("[data-cap]")) {
+    const [a, b] = caps[el.dataset.cap];
+    const v = inOut(t, a, b, { dy: 40 });
+    el.style.opacity = v.o; el.style.transform = `translateY(${v.y}px)`;
+  }
+
+  // keyboard: rises in tilted, flattens a little, sinks away at the end
+  {
+    const i = sp(t, T.boardIn, { stiffness: 120, damping: 18 });
+    const o = tw(t, T.boardOut, .55, 0, 1, easeIn);
+    board.style.opacity = clamp(0, 1, i * 1.4) * (1 - o);
+    board.style.transform = `translateY(${(1 - i) * 380 + o * 260}px) rotateX(${mix(52, 20, i) + o * 14}deg) scale(${1 - o * .06})`;
+    for (const k of Object.values(KEYS)) k.el.style.setProperty("--d", depth(k.presses, t).toFixed(3));
+    // sound rings on the most recent presses
+    const recent = ALL_PRESSES.filter(p => p.t0 <= t && t - p.t0 < .55).slice(-rings.length);
+    rings.forEach((r, n) => {
+      const p = recent[n];
+      if (!p) return (r.style.opacity = 0);
+      const age = t - p.t0;
+      r.style.left = p.k.el.offsetLeft + p.k.el.offsetWidth / 2 + "px";
+      r.style.top = p.k.el.offsetTop + p.k.el.offsetHeight / 2 + "px";
+      r.style.opacity = tw(t, p.t0, .55, 1, 0);
+      r.style.transform = `scale(${tw(t, p.t0, .55, .35, 1.25)})`;
+    });
+  }
+
+  // readout: typed text, current switch, live words per minute
+  {
+    const v = inOut(t, T.typeStart - .5, T.chipsOut, { dy: 30, cfg: { stiffness: 200, damping: 24 } });
+    const r = $("#readout");
+    r.style.opacity = v.o; r.style.transform = `translateY(${v.y}px)`;
+    $("#typed").textContent = last(TEXT, t).s;
+    const typing = ALL_PRESSES.some(p => p.t0 <= t && t - p.t0 < .5);
+    $("#caret").style.opacity = typing || Math.floor(t * 2.2) % 2 === 0 ? 1 : 0;
+    const cur = last(SWITCH, t);
+    const swEl = $("#swname");
+    swEl.textContent = NAME[cur.sw];
+    const pop = sp(t, cur.t, { stiffness: 500, damping: 18 });
+    swEl.style.transform = cur.t > 0 ? `scale(${mix(.8, 1, pop)})` : "";
+    const recent = ALL_PRESSES.filter(p => p.t0 <= t && t - p.t0 < 3);
+    const wpm = recent.length >= 4 ? Math.round(recent.length / 5 / (Math.max(1.5, t - recent[0].t0) / 60)) : 0;
+    $("#wpm").textContent = wpm ? `${wpm} wpm` : "";
+  }
+
+  // switch chips with a sliding pill
+  {
+    const v = inOut(t, T.chipsIn, T.chipsOut, { dy: 30 });
+    const c = $("#chips");
+    c.style.opacity = v.o; c.style.transform = `translateY(${v.y}px)`;
+    chips.forEach((ch, i) => {
+      const s = sp(t, T.chipsIn + .05 + i * .045, { stiffness: 300, damping: 22 });
+      ch.style.transform = `translateY(${(1 - s) * 18}px)`; ch.style.opacity = clamp(0, 1, s);
+    });
+    const hist = SWITCH.filter(s => s.t > 0 && s.t <= Math.min(t, T.chipsOut));
+    const pill = $("#pill");
+    if (!hist.length) { pill.style.opacity = 0; chips.forEach(ch => ch.classList.remove("on")); }
+    else {
+      const curr = hist.at(-1), prev = hist.at(-2) || curr;
+      const a = chips.find(c => c.dataset.id === prev.sw), b = chips.find(c => c.dataset.id === curr.sw);
+      const m = sp(t, curr.t, { stiffness: 420, damping: 32 });
+      pill.style.opacity = clamp(0, 1, sp(t, hist[0].t, { stiffness: 400, damping: 30 }));
+      pill.style.left = mix(a.offsetLeft, b.offsetLeft, m) + "px";
+      pill.style.width = mix(a.offsetWidth, b.offsetWidth, m) + "px";
+      chips.forEach(ch => ch.classList.toggle("on", ch === (m > .5 ? b : a)));
+    }
+  }
+
+  // stereo meter: the dot springs to where each key sits
+  {
+    const v = inOut(t, T.meterIn, T.boardOut, { dy: 30 });
+    const m = $("#meter");
+    m.style.opacity = v.o; m.style.transform = `translateY(${v.y}px)`;
+    const ps = ALL_PRESSES.filter(p => p.t0 >= T.sweepStart - .01 && p.t0 <= t);
+    let x = 0;
+    if (ps.length) {
+      const cur = ps.at(-1), prev = ps.at(-2)?.k.pan ?? 0;
+      x = mix(prev, cur.k.pan, sp(t, cur.t0, { stiffness: 500, damping: 30 }));
+    }
+    const dot = $("#dot");
+    dot.style.left = (x + 1) * 50 + "%";
+    const hit = ps.length ? tw(t, ps.at(-1).t0, .35, 1, 0) : 0;
+    dot.style.transform = `scale(${1 + hit * .3})`;
+  }
+
+  // closing card
+  {
+    const cta = $("#cta");
+    const parts = [$("#cta .brand"), $("#cta h1"), $("#cta .tags"), $("#btn"), $("#url")];
+    parts.forEach((el, i) => {
+      const v = sp(t, T.cta + i * .12, { stiffness: 200, damping: 22 });
+      el.style.opacity = clamp(0, 1, v);
+      el.style.translate = `0 ${(1 - v) * 50}px`;
+    });
+    cta.style.visibility = t >= T.cta ? "visible" : "hidden";
+    $("#ctaLogo").style.setProperty("--d", depth([[T.cta + .6, T.cta + .7]], t));
+    $("#btn").style.setProperty("--d", depth([[T.btnPress, T.btnPress + .14]], t).toFixed(3));
+    const fade = tw(t, DURATION - .5, .5, 0, 1, x => x);
+    $("#stage").style.filter = fade ? `brightness(${1 - fade * .04}) opacity(${1 - fade})` : "";
+  }
+}
+
+// Sound for the closing logo click
+EVENTS.push({ t: T.cta + .6, down: true, sw: "thocky", pan: 0 }, { t: T.cta + .7, down: false, sw: "thocky", pan: 0 });
+EVENTS.sort((a, b) => a.t - b.t);
+
+window.seek = seek;
+window.EVENTS = EVENTS;
+window.DURATION = DURATION;
+
+// ---------- preview / render ----------
+const render = new URLSearchParams(location.search).has("render");
+function fit() {
+  const s = render ? 1 : Math.min(innerWidth / 1920, innerHeight / 1080);
+  $("#stage").style.transform = `scale(${s})`;
+  $("#stage").style.left = (innerWidth - 1920 * s) / 2 + "px";
+  $("#stage").style.top = (innerHeight - 1080 * s) / 2 + "px";
+}
+addEventListener("resize", fit); fit();
+
+document.fonts.ready.then(() => {
+  seek(0);
+  window.ready = true;
+  if (render) return;
+  let start = performance.now(), paused = false, at = 0;
+  addEventListener("keydown", e => {
+    if (e.code === "Space") { paused = !paused; start = performance.now() - at * 1000; }
+    if (e.code === "ArrowRight" || e.code === "ArrowLeft") { at = clamp(0, DURATION, at + (e.code === "ArrowRight" ? 1 : -1)); start = performance.now() - at * 1000; seek(at); }
+  });
+  const loop = () => {
+    if (!paused) { at = ((performance.now() - start) / 1000) % DURATION; seek(at); }
+    requestAnimationFrame(loop);
+  };
+  loop();
+});
+</script>
+</body>
+</html>
