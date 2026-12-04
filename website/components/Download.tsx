@@ -6,18 +6,45 @@ import { InstallTerminal } from "@/components/InstallTerminal";
 import { PLATFORMS, type Platform, REPO, TARBALL } from "@/lib/platform";
 import { usePlatform } from "@/lib/usePlatform";
 
-const STEPS: Record<Exclude<Platform, "linux">, string[]> = {
-  windows: [
-    "Run KeyClick-Setup.exe from your Downloads folder.",
-    "If SmartScreen appears, click More info, then Run anyway. The installer is not code-signed.",
-    "Finish the installer. KeyClick opens and sits in the system tray.",
-  ],
-  mac: [
-    "Open KeyClick.dmg and drag KeyClick into Applications.",
-    "The app is not notarized: the first time, go to System Settings → Privacy & Security and click Open Anyway.",
-    "Turn KeyClick on under Input Monitoring and Accessibility.",
-  ],
-};
+const WINDOWS_STEPS = [
+  "Run KeyClick-Setup.exe from your Downloads folder.",
+  "If SmartScreen appears, click More info, then Run anyway. The installer is not code-signed.",
+  "Finish the installer. KeyClick opens and sits in the system tray.",
+];
+
+const MAC_UNBLOCK = "xattr -dr com.apple.quarantine /Applications/KeyClick.app";
+
+function MacSteps() {
+  const [copyLabel, setCopyLabel] = useState("Copy");
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(MAC_UNBLOCK);
+      setCopyLabel("Copied");
+    } catch {
+      setCopyLabel("Select to copy");
+    }
+    setTimeout(() => setCopyLabel("Copy"), 1600);
+  };
+
+  return (
+    <ol className="install-steps">
+      <li>Open KeyClick.dmg and drag KeyClick into Applications.</li>
+      <li>
+        Open Terminal (press ⌘ Space, type Terminal) and paste this command, then press Return:
+        <div className="cmd">
+          <code>{MAC_UNBLOCK}</code>
+          <button className="btn btn-secondary btn-sm" onClick={copy}>{copyLabel}</button>
+        </div>
+        <span className="note">
+          KeyClick isn’t notarized by Apple, so without this step macOS says it “can’t verify KeyClick is free of malware”
+          or that it is “damaged”. The command only removes the downloaded-from-internet flag from KeyClick.
+        </span>
+      </li>
+      <li>Open KeyClick, then turn it on under System Settings → Privacy & Security → Input Monitoring and Accessibility.</li>
+    </ol>
+  );
+}
 
 export function HeroDownload() {
   const p = PLATFORMS[usePlatform()];
@@ -51,9 +78,11 @@ export function DownloadSection() {
       {platform === "linux" ? <InstallTerminal /> : (
         <div className="terminal">
           <div className="terminal-head"><span className="label">Install on {p.name}</span></div>
-          <ol className="install-steps">
-            {STEPS[platform].map(s => <li key={s}>{s}</li>)}
-          </ol>
+          {platform === "mac" ? <MacSteps /> : (
+            <ol className="install-steps">
+              {WINDOWS_STEPS.map(s => <li key={s}>{s}</li>)}
+            </ol>
+          )}
         </div>
       )}
     </div>

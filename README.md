@@ -56,9 +56,16 @@ keyclick/app/install.sh
 ### macOS
 
 Open `KeyClick-<version>.dmg` and drag KeyClick into Applications. The app is
-not notarized, so the first time you open it you need to go to **System
-Settings → Privacy & Security** and click **Open Anyway**. Then turn KeyClick
-on under **Input Monitoring** and **Accessibility**.
+not notarized by Apple, so macOS will say it "can't verify KeyClick is free of
+malware" or that it is "damaged". To allow it, open Terminal and run:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/KeyClick.app
+```
+
+This only removes the downloaded-from-internet flag from KeyClick. Then open
+KeyClick and turn it on under **System Settings → Privacy & Security → Input
+Monitoring** and **Accessibility**.
 
 ### Windows
 
