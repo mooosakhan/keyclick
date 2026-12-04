@@ -16,6 +16,11 @@
   <a href="https://github.com/mooosakhan/keyclick/actions/workflows/ci.yml"><img src="https://github.com/mooosakhan/keyclick/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/mooosakhan/keyclick/releases/latest"><img src="https://img.shields.io/github/v/release/mooosakhan/keyclick" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/mooosakhan/keyclick" alt="License"></a>
+  <a href="https://github.com/mooosakhan/keyclick/stargazers"><img src="https://img.shields.io/github/stars/mooosakhan/keyclick" alt="GitHub stars"></a>
+</p>
+
+<p align="center">
+  If you enjoy KeyClick, please ⭐ star this repo. It's free and helps other people find it.
 </p>
 
 <p align="center">
@@ -55,17 +60,23 @@ keyclick/app/install.sh
 
 ### macOS
 
-Open `KeyClick-<version>.dmg` and drag KeyClick into Applications. The app is
-not notarized by Apple, so macOS will say it "can't verify KeyClick is free of
-malware" or that it is "damaged". To allow it, open Terminal and run:
+Open Terminal and run:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mooosakhan/keyclick/main/packaging/macos/install.sh | bash
+```
+
+It downloads the latest KeyClick into Applications and opens it. Then turn
+KeyClick on under **System Settings → Privacy & Security → Input Monitoring**
+and **Accessibility**. Run the same command again to update.
+
+KeyClick is not notarized by Apple. If you install from `KeyClick-<version>.dmg`
+instead, macOS will say it "can't verify KeyClick is free of malware" or that it
+is "damaged". After dragging KeyClick into Applications, run this to allow it:
 
 ```bash
 xattr -dr com.apple.quarantine /Applications/KeyClick.app
 ```
-
-This only removes the downloaded-from-internet flag from KeyClick. Then open
-KeyClick and turn it on under **System Settings → Privacy & Security → Input
-Monitoring** and **Accessibility**.
 
 ### Windows
 

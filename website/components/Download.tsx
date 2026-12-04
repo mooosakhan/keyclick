@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Icon } from "@/components/Icons";
-import { InstallTerminal } from "@/components/InstallTerminal";
+import { InstallTerminal, type Panel } from "@/components/InstallTerminal";
 import { PLATFORMS, type Platform, REPO, TARBALL } from "@/lib/platform";
 import { usePlatform } from "@/lib/usePlatform";
 
@@ -12,39 +12,28 @@ const WINDOWS_STEPS = [
   "Finish the installer. KeyClick opens and sits in the system tray.",
 ];
 
-const MAC_UNBLOCK = "xattr -dr com.apple.quarantine /Applications/KeyClick.app";
+const PERMISSIONS = "Then turn KeyClick on in System Settings → Privacy & Security, under Input Monitoring and Accessibility.";
 
-function MacSteps() {
-  const [copyLabel, setCopyLabel] = useState("Copy");
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(MAC_UNBLOCK);
-      setCopyLabel("Copied");
-    } catch {
-      setCopyLabel("Select to copy");
-    }
-    setTimeout(() => setCopyLabel("Copy"), 1600);
-  };
-
-  return (
-    <ol className="install-steps">
-      <li>Open KeyClick.dmg and drag KeyClick into Applications.</li>
-      <li>
-        Open Terminal (press ⌘ Space, type Terminal) and paste this command, then press Return:
-        <div className="cmd">
-          <code>{MAC_UNBLOCK}</code>
-          <button className="btn btn-secondary btn-sm" onClick={copy}>{copyLabel}</button>
-        </div>
-        <span className="note">
-          KeyClick isn’t notarized by Apple, so without this step macOS says it “can’t verify KeyClick is free of malware”
-          or that it is “damaged”. The command only removes the downloaded-from-internet flag from KeyClick.
-        </span>
-      </li>
-      <li>Open KeyClick, then turn it on under System Settings → Privacy & Security → Input Monitoring and Accessibility.</li>
-    </ol>
-  );
-}
+const MAC: Panel[] = [
+  {
+    label: "Terminal",
+    lines: [
+      "# Recommended: installs the latest KeyClick into Applications and opens it",
+      "curl -fsSL https://raw.githubusercontent.com/mooosakhan/keyclick/main/packaging/macos/install.sh | bash",
+    ],
+    note: `No .dmg needed, and no “can’t verify” warning. ${PERMISSIONS}`,
+  },
+  {
+    label: ".dmg",
+    lines: [
+      "# 1. Open KeyClick.dmg and drag KeyClick into Applications",
+      "# 2. In Terminal, let KeyClick open (it isn't notarized by Apple)",
+      "xattr -dr com.apple.quarantine /Applications/KeyClick.app",
+      "# 3. Open KeyClick from Applications",
+    ],
+    note: `Skip step 2 and macOS says it “can’t verify KeyClick is free of malware”. ${PERMISSIONS}`,
+  },
+];
 
 export function HeroDownload() {
   const p = PLATFORMS[usePlatform()];
@@ -75,14 +64,12 @@ export function DownloadSection() {
           . Prefer to build it yourself? <a href={REPO}>The source is on GitHub</a>.
         </p>
       </div>
-      {platform === "linux" ? <InstallTerminal /> : (
+      {platform === "linux" ? <InstallTerminal key="linux" /> : platform === "mac" ? <InstallTerminal key="mac" panels={MAC} /> : (
         <div className="terminal">
           <div className="terminal-head"><span className="label">Install on {p.name}</span></div>
-          {platform === "mac" ? <MacSteps /> : (
-            <ol className="install-steps">
-              {WINDOWS_STEPS.map(s => <li key={s}>{s}</li>)}
-            </ol>
-          )}
+          <ol className="install-steps">
+            {WINDOWS_STEPS.map(s => <li key={s}>{s}</li>)}
+          </ol>
         </div>
       )}
     </div>

@@ -36,3 +36,6 @@ echo "To start it from a terminal:  \"$APP_DIR/.venv/bin/python\" \"$APP_DIR/mai
 if [ "${RELOGIN:-0}" = 1 ]; then
   echo "Log out and back in once so KeyClick can hear typing in every app."
 fi
+echo
+echo "Enjoying KeyClick? A star on GitHub helps other people find it:"
+echo "  https://github.com/mooosakhan/keyclick"

@@ -3,6 +3,7 @@ import { DownloadSection, HeroDownload } from "@/components/Download";
 import { IconSprite } from "@/components/Icons";
 import { KeyClickProvider } from "@/components/KeyClickProvider";
 import { Logo } from "@/components/Logo";
+import { StarButton } from "@/components/Star";
 import { REPO } from "@/lib/platform";
 
 export default function Home() {
@@ -34,7 +35,7 @@ export default function Home() {
                 <p>KeyClick plays a recorded switch on every keypress, in every app, with minimal latency. Free and open source under the MIT license. Try it below by typing or clicking the keys.</p>
                 <div className="actions">
                   <HeroDownload />
-                  <a className="btn btn-secondary btn-lg" href={REPO}>View on GitHub</a>
+                  <StarButton />
                 </div>
               </div>
             </div>
@@ -77,6 +78,7 @@ export default function Home() {
               <li><b>Pick a sound</b><span>Choose a switch in the Library, then type anywhere: browser, editor, chat.</span></li>
               <li><b>Leave it running</b><span>Closing the window keeps it in the system tray. Mute from anywhere with <span className="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>K</kbd></span>.</span></li>
             </ol>
+            <p className="star-ask">Enjoying KeyClick? <a href={REPO}>Give it a star on GitHub</a>. It’s free, and every star helps other people find it.</p>
           </div>
         </section>
       </main>
