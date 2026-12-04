@@ -8,10 +8,10 @@ export const MAC_DMG = latest("KeyClick.dmg");
 
 export type Platform = "linux" | "windows" | "mac";
 
-export const PLATFORMS: Record<Platform, { name: string; file: string; blurb: string }> = {
-  linux: { name: "Linux", file: DEB, blurb: "Version 1.0 for Ubuntu 24.04 and later, Debian and other distributions. Works on X11 and Wayland." },
-  windows: { name: "Windows", file: WINDOWS_SETUP, blurb: "Version 1.0 for Windows 10 and 11." },
-  mac: { name: "macOS", file: MAC_DMG, blurb: "Version 1.0 for Apple Silicon Macs on macOS 11 and later." },
+export const PLATFORMS: Record<Platform, { name: string; blurb: string }> = {
+  linux: { name: "Linux", blurb: "Version 1.0 for Ubuntu 24.04 and later, Debian and other distributions. Works on X11 and Wayland." },
+  windows: { name: "Windows", blurb: "Version 1.0 for Windows 10 and 11." },
+  mac: { name: "macOS", blurb: "Version 1.0 for Apple Silicon Macs on macOS 11 and later." },
 };
 
 export function detectPlatform(): Platform {

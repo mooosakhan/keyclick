@@ -11,9 +11,8 @@ const RAW = "https://raw.githubusercontent.com/mooosakhan/keyclick/main/packagin
 const PERMISSIONS = "Then turn KeyClick on in System Settings → Privacy & Security, under Input Monitoring and Accessibility.";
 const RELOGIN = "After a first install, log out and back in once so KeyClick hears every app.";
 
-// macOS and Linux install with one command; downloading a file is the fallback.
-// Windows has no command, so its installer is the only option.
-type Install = { command?: { panel: Panel; script: string }; manual: Panel[] };
+// Every platform installs with one command; downloading a file is the fallback.
+type Install = { command: { panel: Panel; script: string }; manual: Panel[] };
 
 const INSTALL: Record<Platform, Install> = {
   mac: {
@@ -62,6 +61,15 @@ const INSTALL: Record<Platform, Install> = {
     ],
   },
   windows: {
+    command: {
+      script: `${SCRIPTS}/windows/install.ps1`,
+      panel: {
+        label: "PowerShell",
+        prompt: "PS>",
+        lines: ["# Installs the latest KeyClick and opens it", `irm ${RAW}/windows/install.ps1 | iex`],
+        note: "Nothing to download first, no SmartScreen warning and no admin prompt. Open PowerShell from the Start menu, paste this and press Enter.",
+      },
+    },
     manual: [{
       label: "Installer",
       download: { href: WINDOWS_SETUP, label: "Download KeyClick-Setup.exe", size: "39 MB · Windows 10 and 11" },
@@ -74,20 +82,16 @@ const INSTALL: Record<Platform, Install> = {
   },
 };
 
-// Windows downloads straight away; macOS and Linux go to the install command.
+// Goes to the install command rather than downloading, so the command stays the main way in.
 export function HeroDownload() {
-  const platform = usePlatform();
-  const p = PLATFORMS[platform];
-  return INSTALL[platform].command
-    ? <a className="btn btn-primary btn-lg" href="#download"><Icon name="i-dl" />Install on {p.name}</a>
-    : <a className="btn btn-primary btn-lg" href={p.file} download><Icon name="i-dl" />Download for {p.name}</a>;
+  const p = PLATFORMS[usePlatform()];
+  return <a className="btn btn-primary btn-lg" href="#download"><Icon name="i-dl" />Install on {p.name}</a>;
 }
 
 function PlatformInstall({ install }: { install: Install }) {
   const [manual, setManual] = useState(false);
   const { command } = install;
 
-  if (!command) return <InstallTerminal panels={install.manual} />;
   return (
     <div className="install">
       {manual ? <InstallTerminal panels={install.manual} /> : <InstallTerminal panels={[command.panel]} />}

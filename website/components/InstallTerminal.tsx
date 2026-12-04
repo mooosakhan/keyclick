@@ -11,6 +11,7 @@ export type Panel = {
   lines?: string[];
   steps?: string[];
   note?: string;
+  prompt?: string;
 };
 
 const isComment = (line: string) => line.startsWith("# ");
@@ -56,7 +57,7 @@ export function InstallTerminal({ panels }: { panels: Panel[] }) {
           {panel.lines.map((l, i) => (
             <span key={l}>
               {i > 0 && "\n"}
-              {isComment(l) ? <span className="c">{l}</span> : <><span className="p">$ </span>{l}</>}
+              {isComment(l) ? <span className="c">{l}</span> : <><span className="p">{panel.prompt ?? "$"} </span>{l}</>}
             </span>
           ))}
         </pre>

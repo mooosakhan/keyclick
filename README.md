@@ -93,8 +93,18 @@ xattr -dr com.apple.quarantine /Applications/KeyClick.app
 
 ### Windows
 
-Run `KeyClick-Setup-<version>.exe`. If SmartScreen appears, click **More info →
-Run anyway** (the installer is not code-signed).
+Open PowerShell from the Start menu and run:
+
+```powershell
+irm https://raw.githubusercontent.com/mooosakhan/keyclick/main/packaging/windows/install.ps1 | iex
+```
+
+It installs the latest KeyClick for your user and opens it, with no SmartScreen
+warning or admin prompt. Run it again to update.
+
+To install from a download instead, run `KeyClick-Setup-<version>.exe`. If
+SmartScreen appears, click **More info → Run anyway** (the installer is not
+code-signed).
 
 ## Run from source
 
