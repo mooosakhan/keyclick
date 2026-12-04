@@ -235,6 +235,7 @@ footer .brand { font-size: 14px; color: var(--muted); }
 footer a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
 footer a:hover { color: var(--text); text-decoration-color: var(--text); }
 footer .brand svg { width: 26px; height: 20px; }
+footer .heart { color: #e5484d; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

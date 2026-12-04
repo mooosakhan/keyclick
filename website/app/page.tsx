@@ -86,6 +86,7 @@ export default function Home() {
       <footer>
         <div className="wrap">
           <span className="brand"><Logo />KeyClick</span>
+          <span>Built with <span className="heart" aria-label="love">♥</span> by <a href="https://github.com/mooosakhan">Moosa</a></span>
           <span>© 2026 KeyClick · Open source under the <a href={`${REPO}/blob/main/LICENSE`}>MIT license</a> · <a href={REPO}>GitHub</a></span>
         </div>
       </footer>
