@@ -177,6 +177,15 @@ kbd {
 .download { margin: 112px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 48px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg-alt); }
 .download p { margin: 14px 0 0; color: var(--muted); max-width: 28em; }
 .download .alt { font-size: 14px; margin-top: 18px; }
+.os-tabs { margin-top: 22px; }
+.os-tabs .tab { height: 34px; padding: 0 14px; font-size: 14px; }
+.terminal-dl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--subtle); }
+.terminal-dl span { white-space: nowrap; }
+.install-switch { font-size: 13.5px; text-align: center; }
+.download .install-switch { margin: 14px 0 0; max-width: none; }
+.install-switch a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.install-switch a:hover, .install-switch .link:hover { color: var(--text); }
+.install-switch .link { padding: 0; border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
 .download .alt a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
 .download .alt a:hover { text-decoration-color: var(--text); }
 .tabs { display: flex; gap: 2px; }

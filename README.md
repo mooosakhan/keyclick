@@ -42,6 +42,19 @@ keyboard.
 
 Get the latest build from the [Releases page](https://github.com/mooosakhan/keyclick/releases/latest).
 
+### Linux
+
+Run this in a terminal on any distribution:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mooosakhan/keyclick/main/packaging/linux/install.sh | bash
+```
+
+It installs the `.deb` on Ubuntu and Debian, or the `.tar.gz` into
+`~/.local/share/keyclick` elsewhere. Run it again to update. After a first
+install, log out and back in once so KeyClick hears typing in every app. To
+install from a downloaded file instead, see below.
+
 ### Ubuntu / Debian
 
 ```bash
