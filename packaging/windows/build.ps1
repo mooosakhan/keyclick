@@ -2,7 +2,7 @@
 # installer dist\KeyClick-Setup-<version>.exe (needs Inno Setup 6).
 # Run from any folder:  powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 $ErrorActionPreference = "Stop"
-$Version = if ($env:KEYCLICK_VERSION) { $env:KEYCLICK_VERSION } else { "1.0.3" }
+$Version = if ($env:KEYCLICK_VERSION) { $env:KEYCLICK_VERSION } else { "1.1.0" }
 $env:KEYCLICK_VERSION = $Version
 $Root = (Resolve-Path "$PSScriptRoot\..\..").Path
 Set-Location $Root

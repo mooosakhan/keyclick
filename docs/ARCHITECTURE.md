@@ -44,6 +44,7 @@ or from `sound_dir` in the config. Settings persist in
 | `key_listener.py` | evdev backend → `on_key(name, pressed)` | `CGEventTap` |
 | `controller.py` | app state, key→pan map, hotkey, quiet hours, favorites, observers | `ObservableObject` |
 | `autostart.py` | launch at login (`~/.config/autostart`) | `SMAppService` |
+| `updates.py` | this version, version comparison, the update command | `Bundle` version + a small struct |
 | `theme.py` | light/dark colour tokens + stylesheet | asset-catalog colours |
 | `widgets.py` | custom-painted controls (keycaps, toggle, keyboard view…) | SwiftUI views |
 | `pages.py` | Library / Sound / General screens | SwiftUI views |

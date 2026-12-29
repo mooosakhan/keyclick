@@ -9,7 +9,7 @@
 #   /usr/share/icons/hicolor/scalable/apps/keyclick.svg
 set -euo pipefail
 
-VERSION="${VERSION:-1.0.3}"
+VERSION="${VERSION:-1.1.0}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 APP="$ROOT/app"
 PY="${PYTHON:-$ROOT/.venv/bin/python}"   # only used at build time, to render the icon and desktop entry

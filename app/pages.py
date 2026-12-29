@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
 
 import autostart
 import switches
+import updates
 from config import Config, config_path
 from controller import Controller
 from widgets import (
@@ -41,8 +42,6 @@ from widgets import (
     icon,
     label,
 )
-
-APP_VERSION = "1.0"
 
 # ------------------------------------------------------------ helpers ----
 
@@ -473,6 +472,15 @@ class GeneralPage(Page):
         row.setEnabled(autostart.supported())
         self.body.addWidget(SettingsGroup("Startup", "", st))
 
+        # updates
+        up = SettingsCard()
+        self.updates = ToggleSwitch()
+        self.updates.setChecked(cfg.check_updates)
+        self.updates.toggled.connect(self.c.set_check_updates)
+        up.add("Tell me about new versions", "Once a day, KeyClick asks GitHub for the latest version number. "
+               "Nothing you type is ever sent.", self.updates)
+        self.body.addWidget(SettingsGroup("Updates", f"This is version {updates.VERSION}.", up))
+
         # quiet hours
         qh = SettingsCard()
         q = cfg.quiet_hours
@@ -525,7 +533,7 @@ class GeneralPage(Page):
         cfg_row.desc.setObjectName("mono")
         self.body.addWidget(SettingsGroup("Status", "", stat))
 
-        about = label(f"KeyClick {APP_VERSION}", "small")
+        about = label(f"KeyClick {updates.VERSION}", "small")
         about.setAlignment(Qt.AlignmentFlag.AlignCenter)
         about.setContentsMargins(0, 8, 0, 0)
         self.body.addWidget(about)

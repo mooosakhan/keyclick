@@ -44,7 +44,7 @@ jobs:
         run: |
           python - <<'PY'
           import importlib, pathlib
-          for m in ["config", "sound_library", "theme", "logo", "widgets", "pages", "controller", "autostart"]:
+          for m in ["config", "updates", "sound_library", "theme", "logo", "widgets", "pages", "controller", "autostart"]:
               importlib.import_module(m)
           from sound_library import SoundLibrary
           lib = SoundLibrary(pathlib.Path("..") / "sounds").load()

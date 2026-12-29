@@ -3,7 +3,7 @@
 # Unpacks to keyclick/{app,sounds}; the person runs keyclick/app/install.sh.
 set -euo pipefail
 
-VERSION="${VERSION:-1.0.3}"
+VERSION="${VERSION:-1.1.0}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$ROOT/dist"
 BUILD="$(mktemp -d)"

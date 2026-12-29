@@ -11,6 +11,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+import updates
 from audio_engine import AudioEngine
 from config import Config
 from key_listener import KeyListener, create_listener
@@ -93,7 +94,7 @@ class Controller:
 
     # ---- observers -------------------------------------------------------
     def add_observer(self, fn: Callable[[str], None]) -> None:
-        """fn(what) with what in {'enabled', 'switch', 'settings', 'favorites', 'library'}."""
+        """fn(what) with what in {'enabled', 'switch', 'settings', 'favorites', 'library', 'theme', 'update'}."""
         self._observers.append(fn)
 
     def add_key_observer(self, fn: Callable[[str, bool], None]) -> None:
@@ -176,6 +177,29 @@ class Controller:
     @property
     def sound_root(self) -> Path:
         return self.library.root
+
+    # ---- updates ---------------------------------------------------------
+    @property
+    def update_version(self) -> str:
+        """The newer version there is to install, or "" when up to date or not checking."""
+        c = self.config
+        return c.update_latest if c.check_updates and updates.is_newer(c.update_latest) else ""
+
+    def set_check_updates(self, on: bool) -> None:
+        self.config.check_updates = on
+        self._notify("update")
+
+    def set_latest_version(self, tag: object, checked_at: float) -> None:
+        """Record what GitHub answered; an answer that isn't a plain version is ignored."""
+        self.config.update_checked_at = checked_at
+        v = updates.parse(tag)
+        if v:
+            self.config.update_latest = ".".join(map(str, v))
+        self._notify("update")
+
+    def dismiss_update(self, dismissed: bool = True) -> None:
+        self.config.update_dismissed = self.update_version if dismissed else ""
+        self._notify("update")
 
     def set_sound_dir(self, path: str) -> None:
         """Load a different sound folder; keeps the old library if the new one fails."""

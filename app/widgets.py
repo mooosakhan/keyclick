@@ -591,6 +591,33 @@ class Callout(QFrame):
         h.addLayout(self.actions)
 
 
+class UpdateNotice(QFrame):
+    """A newer version is out: how to install it, what changed, or not now."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent, objectName="update")
+        col = QVBoxLayout(self)
+        col.setContentsMargins(16, 12, 12, 14)
+        col.setSpacing(4)
+        top = QHBoxLayout()
+        top.setSpacing(8)
+        self.title = label("", "updateTitle")
+        self.later = QPushButton("Later", objectName="ghost")
+        self.notes = QPushButton("What's new")
+        self.copy = QPushButton("Copy command")
+        top.addWidget(self.title, 1)
+        for b in (self.later, self.notes, self.copy):
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
+            top.addWidget(b)
+        col.addLayout(top)
+        self.how = label("", "sub")
+        col.addWidget(self.how)
+        self.command = label("", "mono")
+        self.command.setTextFormat(Qt.TextFormat.PlainText)
+        self.command.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        col.addWidget(self.command)
+
+
 # --------------------------------------------------------- switch cards ----
 
 

@@ -1,6 +1,6 @@
 [project]
 name = "keyclick"
-version = "1.0.3"
+version = "1.1.0"
 description = "Mechanical keyboard sounds for any keyboard, in every app."
 readme = "README.md"
 license = "MIT"

@@ -4,6 +4,10 @@ KeyClick reads keyboard events system-wide in order to play sounds. It never
 records, stores or sends what you type. It only uses which key was pressed to
 choose the sound and stereo position.
 
+Its only network request is a daily one to GitHub's public API, asking for the
+latest version number. It carries nothing about you or your typing, and
+**General → Updates** turns it off.
+
 ## Supported versions
 
 Only the latest release receives fixes.

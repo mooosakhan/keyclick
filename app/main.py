@@ -7,15 +7,17 @@ replaces just this layer.
 """
 from __future__ import annotations
 
+import json
 import os
 import signal
 import sys
+import time
 from html import escape
 from pathlib import Path
 
-from PyQt6.QtCore import QLockFile, QObject, Qt, QTimer, pyqtSignal
-from PyQt6.QtGui import QAction, QActionGroup, QKeySequence, QShortcut
-from PyQt6.QtNetwork import QLocalServer, QLocalSocket
+from PyQt6.QtCore import QLockFile, QObject, Qt, QTimer, QUrl, pyqtSignal
+from PyQt6.QtGui import QAction, QActionGroup, QDesktopServices, QKeySequence, QShortcut
+from PyQt6.QtNetwork import QLocalServer, QLocalSocket, QNetworkAccessManager, QNetworkReply, QNetworkRequest
 from PyQt6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -33,6 +35,7 @@ from PyQt6.QtWidgets import (
 import autostart
 import logo
 import theme
+import updates
 from config import Config, config_path
 from controller import Controller
 from pages import GeneralPage, LibraryPage, SoundPage, copy_to_clipboard
@@ -46,6 +49,7 @@ from widgets import (
     NavTab,
     SliderControl,
     ToggleSwitch,
+    UpdateNotice,
     app_icon,
     hotkey_label,
     label,
@@ -77,6 +81,42 @@ class Bridge(QObject):
     """Moves controller notifications (any thread) onto the Qt main thread."""
     changed = pyqtSignal(str)
     key = pyqtSignal(str, bool)
+
+
+class UpdateChecker(QObject):
+    """Asks GitHub once a day for the latest version number. The request carries nothing
+    about the person or their typing. A failed check is silent and tried again in an hour."""
+
+    def __init__(self, c: Controller, parent=None):
+        super().__init__(parent)
+        self.c = c
+        self.net = QNetworkAccessManager(self)
+        self.net.finished.connect(self._answered)
+        self.busy = False
+        self.timer = QTimer(self, interval=60 * 60 * 1000, timeout=self.check_if_due)
+        self.timer.start()
+        QTimer.singleShot(5000, self.check_if_due)  # let startup, and the network after login, settle
+
+    def check_if_due(self):
+        cfg = self.c.config
+        age = time.time() - cfg.update_checked_at
+        if cfg.check_updates and not self.busy and not 0 <= age < updates.CHECK_EVERY_S:
+            req = QNetworkRequest(QUrl(updates.LATEST_URL))
+            req.setHeader(QNetworkRequest.KnownHeaders.UserAgentHeader, APP_NAME)
+            req.setTransferTimeout(20000)
+            self.busy = True
+            self.net.get(req)
+
+    def _answered(self, reply: QNetworkReply):
+        self.busy = False
+        reply.deleteLater()
+        if reply.error() != QNetworkReply.NetworkError.NoError:
+            return
+        try:
+            tag = json.loads(bytes(reply.readAll()))["tag_name"]
+        except (ValueError, KeyError, TypeError):
+            return
+        self.c.set_latest_version(tag, time.time())
 
 
 # ------------------------------------------------------------- top bar ----
@@ -190,6 +230,18 @@ class MainWindow(QMainWindow):
         self.callout_wrap.hide()
         main.addWidget(self.callout_wrap)
 
+        self.update_notice = UpdateNotice()
+        self.update_wrap = QWidget(objectName="content")
+        uw = QVBoxLayout(self.update_wrap)
+        uw.setContentsMargins(24, 0, 24, 14)
+        uw.addWidget(self.update_notice)
+        self.update_notice.later.clicked.connect(lambda: self.c.dismiss_update())
+        self.update_notice.notes.clicked.connect(
+            lambda: QDesktopServices.openUrl(QUrl(updates.notes_url(self.c.update_version))))
+        self.update_notice.copy.clicked.connect(self._copy_update)
+        self.update_wrap.hide()
+        main.addWidget(self.update_wrap)
+
         self.stack = QStackedWidget()
         self.library = LibraryPage(controller)
         self.sound = SoundPage(controller)
@@ -224,8 +276,28 @@ class MainWindow(QMainWindow):
         self.copy_btn.setText("Copied ✓")
         QTimer.singleShot(1600, lambda: self.copy_btn.setText("Copy command"))
 
+    def _copy_update(self):
+        copy_to_clipboard(updates.command()[1])
+        self.update_notice.copy.setText("Copied ✓")
+        QTimer.singleShot(1600, lambda: self.update_notice.copy.setText("Copy command"))
+
+    def show_update(self):
+        """Open the window on the update notice, even if it was put off with Later."""
+        self.c.dismiss_update(False)
+        self.bring_forward()
+
     # ---- refresh from controller state ----
+    def refresh_update(self):
+        version = self.c.update_version
+        if version:
+            where, command = updates.command()
+            self.update_notice.title.setText(f"KeyClick {version} is out")
+            self.update_notice.how.setText(f"To update, paste this into {where}. Your settings stay as they are.")
+            self.update_notice.command.setText(command)
+        self.update_wrap.setVisible(bool(version) and version != self.c.config.update_dismissed)
+
     def refresh_all(self):
+        self.refresh_update()
         self.refresh_switch()
         self.refresh_enabled()
         self.refresh_status()
@@ -283,6 +355,8 @@ class MainWindow(QMainWindow):
             self.refresh_status()
         elif what == "theme":
             self.general.refresh()
+        elif what == "update":
+            self.refresh_update()
         elif what == "settings":
             self.bar.refresh()
             self.sound.refresh()
@@ -362,9 +436,12 @@ def build_tray(app: QApplication, win: MainWindow, c: Controller) -> QSystemTray
     enabled.toggled.connect(c.set_enabled)
     switches = QMenu("Switch", menu)
     show = QAction("Open KeyClick", menu, triggered=win.bring_forward)
+    update = QAction("", menu, triggered=win.show_update)
     quit_ = QAction("Quit KeyClick", menu, triggered=app.quit)
 
     def rebuild():
+        update.setText(f"Update to {c.update_version}…")
+        update.setVisible(bool(c.update_version))
         hk = hotkey_label(c.config.mute_hotkey)
         state.setText(f"{nice_name(c.config.switch)}  ·  {'playing' if c.audible else 'muted'}")
         enabled.blockSignals(True)
@@ -384,7 +461,7 @@ def build_tray(app: QApplication, win: MainWindow, c: Controller) -> QSystemTray
                 switches.addAction(a)
 
     menu.aboutToShow.connect(rebuild)
-    for item in (show, None, state, enabled, switches, None, quit_):
+    for item in (show, update, None, state, enabled, switches, None, quit_):
         if item is None:
             menu.addSeparator()
         elif isinstance(item, QMenu):
@@ -396,11 +473,20 @@ def build_tray(app: QApplication, win: MainWindow, c: Controller) -> QSystemTray
     tray.activated.connect(
         lambda reason: win.bring_forward() if reason == QSystemTrayIcon.ActivationReason.Trigger else None
     )
+    tray.messageClicked.connect(win.show_update)  # the only message is announce_update's
     tray._menu = menu  # QSystemTrayIcon does not take ownership of the menu
     win.tray = tray
     win.refresh_enabled()
     tray.show()
     return tray
+
+
+def announce_update(win: MainWindow, c: Controller) -> None:
+    """Say it once per version from the tray, for people who rarely open the window."""
+    version = c.update_version
+    if version and win.tray and not win.isVisible() and c.config.update_notified != version:
+        c.config.update_notified = version
+        win.tray.showMessage(f"KeyClick {version} is out", "Click to see how to update.", app_icon())
 
 
 def apply_look(app: QApplication, c: Controller) -> None:
@@ -475,9 +561,14 @@ def main() -> int:
         win.on_changed(what)
         if what in ("theme", "switch", "library"):  # the accent follows the active switch
             apply_theme()
+        elif what == "update":
+            announce_update(win, controller)
+            checker.check_if_due()  # the setting may just have been turned on
         save_timer.start()
 
+    checker = UpdateChecker(controller, app)
     bridge.changed.connect(on_changed)
+
     def on_key(name: str, pressed: bool):
         if win.isVisible():
             win.library.keyboard.key_event(name, pressed)

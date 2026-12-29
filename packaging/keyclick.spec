@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(SPECPATH).parent          # repo root: app/, sounds/
 APP = ROOT / "app"
 BUILD = Path(SPECPATH) / "build"      # icons from make_icons.py
-VERSION = os.environ.get("KEYCLICK_VERSION", "1.0.3")
+VERSION = os.environ.get("KEYCLICK_VERSION", "1.1.0")
 MAC = sys.platform == "darwin"
 
 # pynput picks its backend at runtime, so name it explicitly.

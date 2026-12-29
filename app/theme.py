@@ -141,6 +141,9 @@ def stylesheet() -> str:
     #calloutTitle {{ color: {t['warn']}; font-weight: 600; }}
     #calloutBody {{ color: {t['text']}; }}
 
+    #update {{ background: {t['surface']}; border: 1px solid {t['border_strong']}; border-radius: 12px; }}
+    #updateTitle {{ font-size: 14px; font-weight: 700; }}
+
     QScrollArea, #scrollInner {{ background: transparent; border: none; }}
     QScrollBar:vertical {{ width: 10px; background: transparent; margin: 2px; }}
     QScrollBar::handle:vertical {{ background: {t['border_strong']}; border-radius: 3px; min-height: 40px; }}

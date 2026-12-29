@@ -36,6 +36,8 @@ keyboard.
 - **Natural variation**: random variation and slight pitch changes on every keystroke
 - **Mute shortcut** (Ctrl+Alt+K by default), **quiet hours**, tray / menu bar icon
 - **Launch at login**, light and dark themes
+- **Private**: nothing you type is saved or sent. The only network request is a daily
+  check for a new version, which you can turn off
 - Linux (X11 and Wayland), Windows and macOS
 
 ## Install

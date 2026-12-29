@@ -1,7 +1,7 @@
 ; Inno Setup 6 script for KeyClick. Built by packaging\windows\build.ps1.
 ; Per-user install (no admin prompt), Start menu entry, opens KeyClick when done.
 #ifndef Version
-  #define Version "1.0.3"
+  #define Version "1.1.0"
 #endif
 
 [Setup]

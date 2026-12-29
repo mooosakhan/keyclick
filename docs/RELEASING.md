@@ -1,6 +1,8 @@
 # Releasing
 
-1. Update the version in `pyproject.toml` and the defaults in
+1. Update the version in `app/updates.py` (the app compares it with the latest
+   release, and the workflow stops if it doesn't match the tag), in
+   `pyproject.toml` and the defaults in
    `packaging/linux/*.sh`, `packaging/macos/build.sh`,
    `packaging/windows/build.ps1`, `packaging/windows/keyclick.iss` and
    `packaging/keyclick.spec`.

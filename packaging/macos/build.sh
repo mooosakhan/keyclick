@@ -3,7 +3,7 @@
 # Run on a Mac (Apple Silicon or Intel) from any folder:  bash packaging/macos/build.sh
 # The app is built for the Mac's own chip (Apple Silicon builds don't run on Intel Macs and vice versa).
 set -euo pipefail
-VERSION="${KEYCLICK_VERSION:-1.0.3}"
+VERSION="${KEYCLICK_VERSION:-1.1.0}"
 export KEYCLICK_VERSION="$VERSION"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT"

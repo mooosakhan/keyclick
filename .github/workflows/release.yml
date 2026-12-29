@@ -26,6 +26,13 @@ jobs:
         run: echo "value=${INPUT_VERSION:-${GITHUB_REF_NAME#v}}" >> "$GITHUB_OUTPUT"
         env:
           INPUT_VERSION: ${{ inputs.version }}
+      - uses: actions/checkout@v5
+      # The app compares its own version with the latest release, so a mismatch
+      # would tell everyone who is up to date that they aren't.
+      - name: Check that app/updates.py has this version
+        run: grep -qxF "VERSION = \"$VERSION\"" app/updates.py
+        env:
+          VERSION: ${{ steps.v.outputs.value }}
 
   linux:
     needs: version

@@ -46,6 +46,13 @@ class Config:
     start_hidden: bool = False      # unused; kept so older config files load
     login_default_applied: bool = False  # launch-at-login is turned on once, on first run
 
+    # Updates: a daily look at GitHub's latest release (see updates.py)
+    check_updates: bool = True
+    update_checked_at: float = 0.0  # Unix time of the last answer
+    update_latest: str = ""         # newest version seen, e.g. "1.2.0"
+    update_dismissed: str = ""      # version whose notice was closed with Later
+    update_notified: str = ""       # version already announced from the tray
+
     # Quiet hours mute sounds between start and end (local time, may cross midnight)
     app_rules: list = field(default_factory=list)  # reserved for per-app rules
     quiet_hours: dict = field(default_factory=lambda: {"enabled": False, "start": "22:00", "end": "07:00"})
@@ -64,6 +71,7 @@ class Config:
         cfg.release_volume = _clamp(cfg.release_volume, 0.0, 1.0)
         cfg.pitch_random_pct = _clamp(cfg.pitch_random_pct, 0.0, 20.0)
         cfg.buffer_frames = int(_clamp(cfg.buffer_frames, 64, 2048))
+        cfg.update_checked_at = _clamp(cfg.update_checked_at, 0.0, float("inf"))
         return cfg
 
     def save(self, path: Path | None = None) -> None:
