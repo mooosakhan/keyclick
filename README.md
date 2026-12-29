@@ -7,6 +7,7 @@
 <p align="center">
   Mechanical keyboard sounds for any keyboard, in every app.
   <br>
+  <a href="https://keyclick.fun">Website</a> ·
   <a href="https://github.com/mooosakhan/keyclick/releases/latest">Download</a> ·
   <a href="docs/BUILDING.md">Build from source</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>

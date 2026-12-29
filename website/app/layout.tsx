@@ -9,7 +9,8 @@ const geistMono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], varia
 const title = "KeyClick: Mechanical keyboard sounds for any keyboard";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000")),
+  metadataBase: new URL("https://keyclick.fun"),
+  alternates: { canonical: "/" },
   title,
   description:
     "KeyClick plays a mechanical switch sound on every keypress, in every app. 55 switches, stereo placement, low latency. For Linux, Windows and macOS.",
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     type: "website",
+    url: "/",
     siteName: "KeyClick",
     title,
     description: "55 switches, stereo placement and low latency. Try it in your browser.",
