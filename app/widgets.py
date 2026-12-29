@@ -17,8 +17,10 @@ from PyQt6.QtCore import (
 from PyQt6.QtGui import (
     QColor,
     QFont,
+    QFontMetrics,
     QIcon,
     QKeyEvent,
+    QLinearGradient,
     QPainter,
     QPainterPath,
     QPen,
@@ -41,7 +43,9 @@ from PyQt6.QtWidgets import (
 )
 
 import logo
-from theme import T, qc
+from switches import INK, PAPER, ink_on, mix, nice_name
+from switches import color as switch_color
+from theme import T, panel_stylesheet, qc, slider_stylesheet
 
 
 def kbd_focus(w: QWidget) -> bool:
@@ -62,6 +66,36 @@ class _KbdFocusButton(QAbstractButton):
         self._kbd = False
         super().focusOutEvent(e)
         self.update()
+
+
+# ------------------------------------------------------------------ caps ----
+
+
+def draw_cap(p: QPainter, r: QRectF, color: str, depth: float = 0.0, highlight: float = 0.0) -> QRectF:
+    """A keycap seen from slightly above: a dark skirt under a dished top face.
+
+    depth 0..1 presses it down; highlight 0..1 lightens the face. Returns the face, for a legend."""
+    u = r.width()
+    travel = u * 0.075 * depth
+    body = r.adjusted(0, travel, 0, 0)
+    skirt = mix(color, INK, 0.34)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(mix(color, INK, 0.62)))
+    p.drawRoundedRect(body, u * 0.17, u * 0.17)
+    p.setBrush(QColor(skirt))
+    p.drawRoundedRect(body.adjusted(0, 0, 0, -u * 0.035), u * 0.17, u * 0.17)
+    face = QRectF(body.left() + u * 0.115, body.top() + u * 0.045, u * 0.77, u * 0.74)
+    top = mix(color, PAPER, 0.16 + 0.3 * highlight)
+    g = QLinearGradient(face.topLeft(), face.bottomLeft())
+    g.setColorAt(0, QColor(mix(color, INK, 0.05)))
+    g.setColorAt(1, QColor(top))
+    p.setBrush(g)
+    p.drawRoundedRect(face, u * 0.15, u * 0.15)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(QColor(mix(color, PAPER, 0.42)), max(1.0, u * 0.016)))
+    p.drawRoundedRect(face, u * 0.15, u * 0.15)
+    return face
+
 
 # ---------------------------------------------------------------- icons ----
 
@@ -84,7 +118,7 @@ def draw_icon(p: QPainter, name: str, r: QRectF, color: QColor) -> None:
     elif name == "general":
         p.drawLine(QPointF(2, 5), QPointF(14, 5))
         p.drawLine(QPointF(2, 11), QPointF(14, 11))
-        p.setBrush(qc("sidebar"))
+        p.setBrush(qc("bg"))
         p.drawEllipse(QPointF(10.5, 5), 2, 2)
         p.drawEllipse(QPointF(5.5, 11), 2, 2)
     elif name == "search":
@@ -177,7 +211,7 @@ class ToggleSwitch(_KbdFocusButton):
         self.toggled.connect(self._animate)
 
     def sizeHint(self) -> QSize:
-        return QSize(40, 22)
+        return QSize(46, 26)
 
     def _tick(self, v):
         self._pos = float(v)
@@ -200,6 +234,7 @@ class ToggleSwitch(_KbdFocusButton):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect()).adjusted(1, 1, -1, -1)
         off, on = qc("border_strong"), qc("accent")
+        edge = qc("accent_edge" if self.isChecked() and self.isEnabled() else "subtle")
         if not self.isEnabled():
             on = qc("subtle")
         t = self._pos
@@ -209,16 +244,19 @@ class ToggleSwitch(_KbdFocusButton):
             int(off.blue() + (on.blue() - off.blue()) * t),
         )
         if kbd_focus(self):
-            p.setPen(QPen(qc("subtle"), 2))
+            p.setPen(QPen(qc("text"), 2))
         else:
-            p.setPen(Qt.PenStyle.NoPen)
+            p.setPen(QPen(edge, 1))
         p.setBrush(track)
-        p.drawRoundedRect(r, r.height() / 2, r.height() / 2)
+        p.drawRoundedRect(r, 8, 8)
         d = r.height() - 6
         x = r.left() + 3 + (r.width() - d - 6) * t
+        knob = QRectF(x, r.top() + 3, d, d)
         p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(qc("on_accent") if t > 0.5 else QColor("#ffffff"))
-        p.drawEllipse(QRectF(x, r.top() + 3, d, d))
+        p.setBrush(QColor(0, 0, 0, 90))
+        p.drawRoundedRect(knob, 5, 5)
+        p.setBrush(QColor("#ffffff"))
+        p.drawRoundedRect(knob.adjusted(0, 0, 0, -2.5), 5, 5)
 
 
 class LogoButton(QAbstractButton):
@@ -247,16 +285,25 @@ class LogoButton(QAbstractButton):
         logo.paint(p, QRectF(self.rect()), ink=ink, fill=T["bg"], pressed=down)
 
 
-class NavButton(_KbdFocusButton):
-    def __init__(self, text: str, icon_name: str, shortcut: str = "", parent=None):
+class NavTab(_KbdFocusButton):
+    """A page tab in the top bar; the current one is underlined in the switch's colour."""
+
+    def __init__(self, text: str, shortcut: str = "", parent=None):
         super().__init__(parent)
         self.setText(text)
-        self.icon_name = icon_name
-        self.shortcut_hint = shortcut
+        self.setToolTip(shortcut)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-        self.setFixedHeight(34)
+
+    def _font(self) -> QFont:
+        f = QFont(self.font())
+        f.setPixelSize(14)
+        f.setWeight(QFont.Weight.DemiBold)
+        return f
+
+    def sizeHint(self) -> QSize:
+        return QSize(QFontMetrics(self._font()).horizontalAdvance(self.text()) + 28, 40)
 
     def enterEvent(self, e):
         self.update()
@@ -269,31 +316,18 @@ class NavButton(_KbdFocusButton):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = QRectF(self.rect())
         on = self.isChecked()
+        p.setFont(self._font())
+        p.setPen(qc("text" if on or self.underMouse() else "muted"))
+        p.drawText(r, Qt.AlignmentFlag.AlignCenter, self.text())
+        p.setPen(Qt.PenStyle.NoPen)
         if on:
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(qc("accent_soft"))
-            p.drawRoundedRect(r, 8, 8)
-        elif self.underMouse():
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(qc("hover"))
-            p.drawRoundedRect(r, 8, 8)
+            p.setPen(QPen(qc("accent_edge"), 1))
+            p.setBrush(qc("accent"))
+            p.drawRoundedRect(QRectF(14, r.height() - 6.5, r.width() - 28, 5), 2.5, 2.5)
         if kbd_focus(self):
             p.setPen(QPen(qc("text"), 1.5))
             p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 7, 7)
-        draw_icon(p, self.icon_name, QRectF(12, (r.height() - 16) / 2, 16, 16), qc("text" if on else "muted"))
-        f = QFont(self.font())
-        f.setWeight(QFont.Weight.DemiBold if on else QFont.Weight.Medium)
-        p.setFont(f)
-        p.setPen(qc("text" if on else "muted"))
-        p.drawText(r.adjusted(38, 0, -10, 0), Qt.AlignmentFlag.AlignVCenter, self.text())
-        if self.shortcut_hint and (self.underMouse() or on):
-            f.setPixelSize(11)
-            f.setWeight(QFont.Weight.Normal)
-            p.setFont(f)
-            p.setPen(qc("subtle"))
-            p.drawText(r.adjusted(0, 0, -10, 0), Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
-                       self.shortcut_hint)
+            p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 8, 8)
 
 
 class Segmented(QFrame):
@@ -479,6 +513,27 @@ class SettingsCard(QFrame):
         return row
 
 
+class SettingsGroup(QWidget):
+    """A titled group: name and a one-line note on the left, its card of rows on the right."""
+
+    def __init__(self, title: str, note: str, card: SettingsCard, parent=None):
+        super().__init__(parent)
+        h = QHBoxLayout(self)
+        h.setContentsMargins(0, 0, 0, 22)
+        h.setSpacing(28)
+        side = QWidget()
+        side.setFixedWidth(190)
+        v = QVBoxLayout(side)
+        v.setContentsMargins(0, 13, 0, 0)
+        v.setSpacing(4)
+        v.addWidget(label(title, "group"))
+        if note:
+            v.addWidget(label(note, "small", wrap=True))
+        v.addStretch(1)
+        h.addWidget(side)
+        h.addWidget(card, 1, Qt.AlignmentFlag.AlignTop)
+
+
 class SliderControl(QWidget):
     """Slider + right-aligned value readout. Values are ints; fmt formats them."""
     valueChanged = pyqtSignal(int)
@@ -492,6 +547,7 @@ class SliderControl(QWidget):
         self.slider.setValue(value)
         self.slider.setFixedWidth(width)
         self.slider.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.refresh_theme()
         self.fmt = fmt
         self.readout = label(fmt(value), "value")
         self.readout.setFixedWidth(44)
@@ -499,6 +555,9 @@ class SliderControl(QWidget):
         self.slider.valueChanged.connect(self._changed)
         h.addWidget(self.slider)
         h.addWidget(self.readout)
+
+    def refresh_theme(self):
+        self.slider.setStyleSheet(slider_stylesheet())
 
     def _changed(self, v):
         self.readout.setText(self.fmt(v))
@@ -535,45 +594,52 @@ class Callout(QFrame):
 # --------------------------------------------------------- switch cards ----
 
 
-class SwitchCard(_KbdFocusButton):
+class SwitchCap(_KbdFocusButton):
+    """One switch in the tray: its keycap, which presses down, and its name."""
     favorite_clicked = pyqtSignal(str)
     preview_clicked = pyqtSignal(str)
 
-    H = 108
+    H = 112
+    CAP = 62
 
-    def __init__(self, name: str, peaks: list[float], variations: int, has_release: bool, parent=None):
+    def __init__(self, name: str, takes: int, has_release: bool, tone: str, parent=None):
         super().__init__(parent)
         self.name = name
-        self.peaks = peaks
-        self.meta = f"{variations} variation{'s' if variations != 1 else ''}" + (" · release" if has_release else "")
+        self.title = nice_name(name)
+        self.color = switch_color(name)
         self.active = False
         self.favorite = False
-        self.setCheckable(False)
+        self.setAccessibleName(self.title)
         self.setFixedHeight(self.H)
-        self.setMinimumWidth(170)
+        self.setMinimumWidth(96)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setMouseTracking(True)
-        self.setToolTip("")
-        self._flash = 0.0
-        self._flash_timer = QTimer(self, interval=16, timeout=self._fade)
+        self.setToolTip(f"{self.title}: {tone.lower()}, {takes} take{'s' if takes != 1 else ''}"
+                        + (" with release" if has_release else ""))
+        self._depth = 0.0
+        self._timer = QTimer(self, interval=16, timeout=self._spring)
+        self.pressed.connect(self._timer.start)
+        self.released.connect(self._timer.start)
 
-    # geometry of hot zones
+    def set_active(self, on: bool):
+        self.active = on
+        self._timer.start()
+
+    def _spring(self):
+        # Down is instant, like a real key; coming back up eases.
+        target = 1.0 if self.isDown() else (0.75 if self.active else 0.0)
+        self._depth = target if target > self._depth else max(target, self._depth - 0.14)
+        if self._depth == target:
+            self._timer.stop()
+        self.update()
+
+    # hot zones, on either side of the cap
     def _star_rect(self) -> QRectF:
-        return QRectF(self.width() - 36, 10, 26, 26)
+        return QRectF(self.width() / 2 + self.CAP / 2 - 8, 2, 24, 24)
 
     def _play_rect(self) -> QRectF:
-        return QRectF(self.width() - 42, self.H - 42, 30, 30)
-
-    def flash(self):
-        self._flash = 1.0
-        self._flash_timer.start()
-
-    def _fade(self):
-        self._flash = max(0.0, self._flash - 0.06)
-        if self._flash == 0.0:
-            self._flash_timer.stop()
-        self.update()
+        return QRectF(self.width() / 2 - self.CAP / 2 - 16, 2, 24, 24)
 
     def enterEvent(self, e):
         self.update()
@@ -592,7 +658,8 @@ class SwitchCard(_KbdFocusButton):
                 self.favorite_clicked.emit(self.name)
                 return
             if self._play_rect().contains(pos):
-                self.flash()
+                self._depth = 1.0
+                self._timer.start()
                 self.preview_clicked.emit(self.name)
                 return
         super().mousePressEvent(e)
@@ -600,97 +667,47 @@ class SwitchCard(_KbdFocusButton):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        r = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         hover = self.underMouse()
         mouse = self.mapFromGlobal(self.cursor().pos()).toPointF() if hover else QPointF(-1, -1)
+        cx = self.width() / 2
 
-        # card
-        p.setBrush(qc("surface"))
-        if self.active:
-            p.setPen(QPen(qc("text"), 1.5))
-        elif hover or kbd_focus(self):
-            p.setPen(QPen(qc("border_strong"), 1))
-        else:
-            p.setPen(QPen(qc("border"), 1))
-        p.drawRoundedRect(r, 10, 10)
-        if kbd_focus(self):
-            p.setPen(QPen(qc("subtle"), 2))
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            p.drawRoundedRect(r.adjusted(1.5, 1.5, -1.5, -1.5), 9, 9)
+        cap = QRectF(cx - self.CAP / 2, 12, self.CAP, self.CAP)
+        draw_cap(p, cap, self.color, self._depth, 0.35 if hover and not self.active else 0.0)
 
-        # title + meta
         f = QFont(self.font())
-        f.setPixelSize(14)
-        f.setWeight(QFont.Weight.DemiBold)
+        f.setPixelSize(12)
+        f.setWeight(QFont.Weight.Bold if self.active else QFont.Weight.Medium)
         p.setFont(f)
-        p.setPen(qc("text"))
-        title = p.fontMetrics().elidedText(self.name.capitalize(), Qt.TextElideMode.ElideRight, int(r.width() - 60))
-        p.drawText(QRectF(16, 14, r.width() - 56, 20), Qt.AlignmentFlag.AlignVCenter, title)
-        f.setPixelSize(11)
-        f.setWeight(QFont.Weight.Normal)
-        p.setFont(f)
-        p.setPen(qc("subtle"))
-        p.drawText(QRectF(16, 34, r.width() - 56, 16), Qt.AlignmentFlag.AlignVCenter, self.meta)
-
-        # favourite star
-        if self.favorite or hover:
-            sr = self._star_rect()
-            if hover and sr.contains(mouse):
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(qc("hover"))
-                p.drawRoundedRect(sr, 6, 6)
-            draw_icon(p, "star_on" if self.favorite else "star", sr.adjusted(5, 5, -5, -5),
-                      qc("star" if self.favorite else "subtle"))
-
-        # waveform
-        play_r = self._play_rect()
-        wave = QRectF(16, self.H - 40, r.width() - 32 - (play_r.width() + 8 if hover else 0), 26)
-        n = len(self.peaks)
-        if n:
-            step = wave.width() / n
-            bw = max(1.5, step * 0.55)
-            col = qc("text") if self.active or self._flash else qc("muted" if hover else "subtle")
+        fm = p.fontMetrics()
+        title = fm.elidedText(self.title, Qt.TextElideMode.ElideRight, self.width() - 12)
+        text = QRectF(0, 84, self.width(), 22)
+        if self.active:
+            tw = min(self.width(), fm.horizontalAdvance(title) + 18)
             p.setPen(Qt.PenStyle.NoPen)
-            for i, v in enumerate(self.peaks):
-                amp = v * (1.0 + 0.25 * self._flash)
-                h = max(2.0, min(wave.height(), amp * wave.height()))
-                x = wave.left() + i * step
-                c = QColor(col)
-                c.setAlphaF(0.55 + 0.45 * v)
-                p.setBrush(c)
-                p.drawRoundedRect(QRectF(x, wave.center().y() - h / 2, bw, h), bw / 2, bw / 2)
+            p.setBrush(qc("text"))
+            p.drawRoundedRect(QRectF(cx - tw / 2, 84, tw, 22), 7, 7)
+        p.setPen(qc("bg" if self.active else "text" if hover else "muted"))
+        p.drawText(text, Qt.AlignmentFlag.AlignCenter, title)
+        if kbd_focus(self):
+            p.setPen(QPen(qc("text"), 1.5))
+            p.setBrush(Qt.BrushStyle.NoBrush)
+            p.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 10, 10)
 
-        # audition button
-        if hover:
-            over = play_r.contains(mouse)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(qc("accent") if over else qc("surface"))
-            p.drawEllipse(play_r)
-            if not over:
-                p.setPen(QPen(qc("border_strong"), 1))
-                p.setBrush(Qt.BrushStyle.NoBrush)
-                p.drawEllipse(play_r.adjusted(0.5, 0.5, -0.5, -0.5))
-            draw_icon(p, "play", play_r.adjusted(8, 8, -8, -8), qc("on_accent" if over else "text"))
-
-        # active badge
-        if self.active and not hover:
-            f.setPixelSize(10)
-            f.setWeight(QFont.Weight.Bold)
-            p.setFont(f)
-            text = "Active"
-            tw = p.fontMetrics().horizontalAdvance(text) + 14
-            badge = QRectF(r.right() - tw - 12 - (24 if self.favorite else 0), 14, tw, 18)
-            p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(qc("accent"))
-            p.drawRoundedRect(badge, 5, 5)
-            p.setPen(qc("on_accent"))
-            p.drawText(badge, Qt.AlignmentFlag.AlignCenter, text)
+        for rect, ic, show in ((self._star_rect(), "star_on" if self.favorite else "star", self.favorite or hover),
+                               (self._play_rect(), "play", hover)):
+            if not show:
+                continue
+            over = rect.contains(mouse)
+            p.setPen(QPen(qc("border_strong"), 1))
+            p.setBrush(qc("text" if over else "surface"))
+            p.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), 7, 7)
+            draw_icon(p, ic, rect.adjusted(6, 6, -6, -6), qc("bg" if over else "text"))
 
 
 class CardGrid(QWidget):
     """Responsive grid: as many columns as fit at the cards' minimum width."""
 
-    def __init__(self, min_card_w: int = 190, spacing: int = 12, parent=None):
+    def __init__(self, min_card_w: int = 100, spacing: int = 6, parent=None):
         super().__init__(parent, objectName="scrollInner")
         self.min_w = min_card_w
         self.grid = QGridLayout(self)
@@ -733,16 +750,90 @@ class CardGrid(QWidget):
             self.grid.addWidget(c, i // cols, i % cols)
         for col in range(cols):
             self.grid.setColumnStretch(col, 1)
-        for col in range(cols, 12):
+        for col in range(cols, 40):
             self.grid.setColumnStretch(col, 0)
         rows = -(-len(self.visible_cards) // cols)
         m = self.grid.contentsMargins()
-        self.setMinimumHeight(rows * SwitchCard.H + max(0, rows - 1) * self.grid.spacing() + m.top() + m.bottom())
+        self.setMinimumHeight(rows * SwitchCap.H + max(0, rows - 1) * self.grid.spacing() + m.top() + m.bottom())
         self.updateGeometry()
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
         self._relayout()
+
+
+# ------------------------------------------------------- coloured panel ----
+
+
+class SwitchPanel(QFrame):
+    """A panel filled with the active switch's colour; it fades when the switch changes."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._color = QColor(T["cap"])
+        self._anim = QVariantAnimation(self, duration=260, easingCurve=QEasingCurve.Type.OutCubic)
+        self._anim.valueChanged.connect(self._tick)
+        self.setStyleSheet(panel_stylesheet())
+
+    def _tick(self, c):
+        self._color = QColor(c)
+        self.update()
+
+    def refresh_color(self):
+        new = QColor(T["cap"])
+        self.setStyleSheet(panel_stylesheet())
+        self._anim.stop()
+        if self.isVisible() and new != self._color:
+            self._anim.setStartValue(self._color)
+            self._anim.setEndValue(new)
+            self._anim.start()
+        else:
+            self._tick(new)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setPen(QPen(QColor(mix(self._color.name(), T["text"], 0.14)), 1))
+        p.setBrush(self._color)
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 18, 18)
+
+
+class Waveform(QWidget):
+    """The active switch's press and release, drawn from the samples at their real levels."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.press: list[float] = []
+        self.release: list[float] = []
+        self.release_level = 1.0
+        self.setMinimumHeight(96)
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        gap = 28.0
+        half = (self.width() - gap) / 2
+        f = QFont(self.font())
+        f.setPixelSize(12)
+        f.setWeight(QFont.Weight.DemiBold)
+        p.setFont(f)
+        off = not self.release or self.release_level <= 0
+        for i, (title, peaks, level) in enumerate((("Press", self.press, 1.0),
+                                                   ("Release, off" if off else "Release", self.release, self.release_level))):
+            left = i * (half + gap)
+            p.setPen(qc("cap_ink"))
+            p.drawText(QRectF(left, 0, half, 18), Qt.AlignmentFlag.AlignVCenter, title)
+            area = QRectF(left, 24, half, self.height() - 24)
+            n = len(peaks)
+            if not n:
+                continue
+            step = area.width() / n
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(qc("cap_ink"))
+            for j, v in enumerate(peaks):
+                h = max(3.0, v * level * area.height())
+                p.drawRoundedRect(QRectF(area.left() + j * step, area.center().y() - h / 2, step * 0.6, h),
+                                  step * 0.3, step * 0.3)
 
 
 # ------------------------------------------------------ keyboard visual ----
@@ -755,7 +846,10 @@ _KB_ROWS = [
     [("LEFTCTRL", 1.25), ("LEFTMETA", 1.25), ("LEFTALT", 1.25), ("SPACE", 6.25), ("RIGHTALT", 1.25),
      ("RIGHTMETA", 1.25), ("COMPOSE", 1.25), ("RIGHTCTRL", 1.25)],
 ]
-_KB_LEGENDS = {c: c for c in "QWERTYUIOPASDFGHJKLZXCVBNM1234567890"}
+_KB_LEGENDS = {c: c for c in "QWERTYUIOPASDFGHJKLZXCVBNM1234567890"} | {
+    "GRAVE": "`", "MINUS": "-", "EQUAL": "=", "LEFTBRACE": "[", "RIGHTBRACE": "]", "BACKSLASH": "\\",
+    "SEMICOLON": ";", "APOSTROPHE": "'", "COMMA": ",", "DOT": ".", "SLASH": "/",
+}
 
 
 class KeyboardView(QWidget):
@@ -790,58 +884,46 @@ class KeyboardView(QWidget):
             self._timer.stop()
         self.update()
 
-    def heightForWidth(self, w: int) -> int:
-        return int(w / 15 * 5)
-
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        pad = 6.0
+        pad = 8.0
         unit = min((self.width() - 2 * pad) / 15.0, (self.height() - 2 * pad) / 5.0)
-        ox = (self.width() - unit * 15) / 2
+        ox = self.width() - unit * 15 - pad  # right-aligned in its panel
         oy = (self.height() - unit * 5) / 2
-        p.setPen(QPen(qc("border_strong"), 1))
-        p.setBrush(qc("case"))
-        p.drawRoundedRect(QRectF(ox - pad, oy - pad, unit * 15 + 2 * pad, unit * 5 + 2 * pad).adjusted(0.5, 0.5, -0.5, -0.5), 8, 8)
-        gap = max(1.5, unit * 0.1)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(qc("kb_case"))
+        p.drawRoundedRect(QRectF(ox - pad, oy - pad, unit * 15 + 2 * pad, unit * 5 + 2 * pad), 12, 12)
+        gap = max(1.5, unit * 0.08)
         now = time.monotonic()
-        lit = qc("subtle" if self.muted else "accent")
         f = QFont(self.font())
-        f.setPixelSize(max(7, int(unit * 0.32)))
-        f.setWeight(QFont.Weight.Medium)
+        f.setPixelSize(max(7, int(unit * 0.33)))
+        f.setWeight(QFont.Weight.DemiBold)
         p.setFont(f)
         for ri, row in enumerate(_KB_ROWS):
             x = ox
             for name, w in row:
                 r = QRectF(x + gap / 2, oy + ri * unit + gap / 2, w * unit - gap, unit - gap)
                 x += w * unit
-                if name in self.held:
+                held = name in self.held
+                level = 0.0
+                if held:
                     level = 1.0
                 elif name in self.released:
                     level = max(0.0, 1.0 - (now - self.released[name]) / self.DECAY_S) ** 2
-                else:
-                    level = 0.0
-                rad = unit * 0.16
-                p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(qc("key_edge"))
-                p.drawRoundedRect(r, rad, rad)
-                top = r.adjusted(0, 0, 0, -max(1.5, unit * 0.08))
-                if level > 0:
-                    base = qc("key")
-                    c = QColor(
-                        int(base.red() + (lit.red() - base.red()) * level),
-                        int(base.green() + (lit.green() - base.green()) * level),
-                        int(base.blue() + (lit.blue() - base.blue()) * level),
-                    )
-                    if name in self.held:
-                        top = top.translated(0, unit * 0.04)
-                    p.setBrush(c)
-                    p.setPen(Qt.PenStyle.NoPen)
-                else:
-                    p.setBrush(qc("key"))
-                    p.setPen(QPen(qc("key_edge"), 1))
-                p.drawRoundedRect(top.adjusted(0.5, 0.5, -0.5, -0.5), rad, rad)
                 legend = _KB_LEGENDS.get(name)
-                if legend and unit >= 18:
-                    p.setPen(qc("on_accent") if level > 0.5 else qc("subtle"))
+                kind = "alpha" if legend or name == "SPACE" else "enter" if name == "ENTER" else "mod"
+                base = T[f"kb_{kind}"]
+                lit = T["kb_mod" if self.muted else "kb_lit"] if kind == "alpha" else mix(base, PAPER, 0.35)
+                color = mix(base, lit, level)
+                rad = unit * 0.16
+                lift = max(2.0, unit * 0.11)
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(QColor(mix(color, INK, 0.36)))
+                p.drawRoundedRect(r.adjusted(0, lift * 0.7 if held else 0, 0, 0), rad, rad)
+                top = r.adjusted(0, 0, 0, -lift).translated(0, lift * 0.7 if held else 0)
+                p.setBrush(QColor(color))
+                p.drawRoundedRect(top, rad, rad)
+                if legend and unit >= 16:
+                    p.setPen(QColor(ink_on(color)))
                     p.drawText(top, Qt.AlignmentFlag.AlignCenter, legend)

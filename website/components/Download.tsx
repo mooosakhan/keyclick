@@ -85,7 +85,7 @@ const INSTALL: Record<Platform, Install> = {
 // Goes to the install command rather than downloading, so the command stays the main way in.
 export function HeroDownload() {
   const p = PLATFORMS[usePlatform()];
-  return <a className="btn btn-primary btn-lg" href="#download"><Icon name="i-dl" />Install on {p.name}</a>;
+  return <a className="btn" href="#download"><Icon name="i-dl" />Install on {p.name}</a>;
 }
 
 function PlatformInstall({ install }: { install: Install }) {

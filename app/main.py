@@ -19,7 +19,6 @@ from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (
     QApplication,
     QButtonGroup,
-    QFrame,
     QHBoxLayout,
     QMainWindow,
     QMenu,
@@ -37,12 +36,14 @@ import theme
 from config import Config, config_path
 from controller import Controller
 from pages import GeneralPage, LibraryPage, SoundPage, copy_to_clipboard
+from switches import color as switch_color
+from switches import nice_name
 from widgets import (
     Callout,
     Dot,
     IconLabel,
     LogoButton,
-    NavButton,
+    NavTab,
     SliderControl,
     ToggleSwitch,
     app_icon,
@@ -78,86 +79,55 @@ class Bridge(QObject):
     key = pyqtSignal(str, bool)
 
 
-# ------------------------------------------------------------- sidebar ----
+# ------------------------------------------------------------- top bar ----
 
 
-class Sidebar(QFrame):
+class TopBar(QWidget):
+    """Brand and pages on the left; listening state, volume and the on/off switch on the right."""
+
     def __init__(self, c: Controller, parent=None):
-        super().__init__(parent, objectName="sidebar")
+        super().__init__(parent)
         self.c = c
-        self.setFixedWidth(236)
-        col = QVBoxLayout(self)
-        col.setContentsMargins(14, 18, 14, 14)
-        col.setSpacing(2)
+        self.setFixedHeight(64)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(24, 0, 24, 0)
+        row.setSpacing(10)
 
-        brand = QHBoxLayout()
-        brand.setContentsMargins(6, 0, 0, 0)
-        brand.setSpacing(10)
         self.logo = LogoButton()
         self.logo.pressed.connect(lambda: self.c.handle_key("SPACE", True))
         self.logo.released.connect(lambda: self.c.handle_key("SPACE", False))
-        logo = self.logo
-        brand.addWidget(logo)
-        names = QVBoxLayout()
-        names.setSpacing(0)
-        names.addWidget(label(APP_NAME, "brand"))
-        names.addWidget(label("Keyboard sounds", "brandSub"))
-        brand.addLayout(names, 1)
-        col.addLayout(brand)
-        col.addSpacing(22)
+        row.addWidget(self.logo)
+        row.addWidget(label(APP_NAME, "brand"))
+        row.addSpacing(14)
 
         self.nav = QButtonGroup(self, exclusive=True)
         self.nav_buttons = []
-        for i, (text, ic) in enumerate((("Library", "library"), ("Sound", "sound"), ("General", "general"))):
-            b = NavButton(text, ic, f"Ctrl+{i + 1}")
+        tabs = QHBoxLayout()
+        tabs.setSpacing(0)
+        for i, text in enumerate(("Library", "Sound", "General")):
+            b = NavTab(text, f"Ctrl+{i + 1}")
             self.nav.addButton(b, i)
             self.nav_buttons.append(b)
-            col.addWidget(b)
+            tabs.addWidget(b)
         self.nav_buttons[0].setChecked(True)
-        col.addStretch(1)
+        row.addLayout(tabs)
+        row.addStretch(1)
 
-        # status line
-        st = QHBoxLayout()
-        st.setContentsMargins(8, 0, 8, 10)
-        st.setSpacing(8)
         self.dot = Dot()
         self.status = label("", "small")
-        st.addWidget(self.dot, 0, Qt.AlignmentFlag.AlignVCenter)
-        st.addWidget(self.status, 1)
-        col.addLayout(st)
-
-        # power + volume card
-        card = QFrame(objectName="card")
-        cv = QVBoxLayout(card)
-        cv.setContentsMargins(14, 12, 14, 12)
-        cv.setSpacing(8)
-        top = QHBoxLayout()
-        text = QVBoxLayout()
-        text.setSpacing(1)
-        self.power_title = label("", "h2")
-        self.power_sub = label("", "small")
-        text.addWidget(self.power_title)
-        text.addWidget(self.power_sub)
-        top.addLayout(text, 1)
-        self.toggle = ToggleSwitch()
-        self.toggle.toggled.connect(self.c.set_enabled)
-        top.addWidget(self.toggle, 0, Qt.AlignmentFlag.AlignVCenter)
-        cv.addLayout(top)
-        sep = QFrame()
-        sep.setFixedHeight(1)
-        sep.setObjectName("row")
-        sep.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        cv.addWidget(sep)
-        vol = QHBoxLayout()
-        vol.setSpacing(8)
-        self.speaker = IconLabel("speaker", "muted", 16)
-        vol.addWidget(self.speaker)
-        self.volume = SliderControl(0, 100, round(c.config.volume * 100), width=120)
+        row.addWidget(self.dot)
+        row.addWidget(self.status)
+        row.addSpacing(14)
+        row.addWidget(IconLabel("speaker", "muted", 16))
+        self.volume = SliderControl(0, 100, round(c.config.volume * 100), width=96)
         self.volume.readout.setFixedWidth(34)
         self.volume.valueChanged.connect(lambda v: self.c.set_volume(v / 100))
-        vol.addWidget(self.volume, 1)
-        cv.addLayout(vol)
-        col.addWidget(card)
+        row.addWidget(self.volume)
+        row.addSpacing(8)
+        self.toggle = ToggleSwitch()
+        self.toggle.setAccessibleName("Sounds on")
+        self.toggle.toggled.connect(self.c.set_enabled)
+        row.addWidget(self.toggle)
 
     def refresh(self):
         cfg = self.c.config
@@ -166,27 +136,25 @@ class Sidebar(QFrame):
             self.toggle.blockSignals(True)
             self.toggle.setChecked(on)
             self.toggle.blockSignals(False)
-        quiet = on and self.c.in_quiet_hours()
-        self.power_title.setText("Quiet hours" if quiet else ("Sounds on" if on else "Muted"))
-        self.power_sub.setText(hotkey_label(cfg.mute_hotkey) if cfg.mute_hotkey else "No shortcut set")
-        self.power_sub.setToolTip("Toggle sounds from anywhere")
+        hk = f" ({hotkey_label(cfg.mute_hotkey)})" if cfg.mute_hotkey else ""
+        self.toggle.setToolTip(("Mute" if on else "Unmute") + hk)
         self.volume.set_value(round(cfg.volume * 100))
         self.logo.muted = not self.c.audible
         self.logo.update()
 
         devs = self.c.listener.device_names
         if self.c.engine.error:
-            self.dot.set_token("danger")
-            self.status.setText("Audio output unavailable")
+            token, text = "danger", "Audio output unavailable"
+        elif not on:
+            token, text = "subtle", "Muted"
+        elif self.c.in_quiet_hours():
+            token, text = "subtle", f"Quiet until {cfg.quiet_hours.get('end', '')}"
         elif self.c.listener.error:
-            self.dot.set_token("warn")
-            self.status.setText("In-app typing only")
-        elif not self.c.audible:
-            self.dot.set_token("subtle")
-            self.status.setText(f"Paused · {len(devs)} keyboard{'s' if len(devs) != 1 else ''}")
+            token, text = "warn", "In-app typing only"
         else:
-            self.dot.set_token("good")
-            self.status.setText(f"Listening · {len(devs)} keyboard{'s' if len(devs) != 1 else ''}")
+            token, text = "good", f"Listening to {len(devs)} keyboard{'s' if len(devs) != 1 else ''}"
+        self.dot.set_token(token)
+        self.status.setText(text)
         self.status.setToolTip("\n".join(devs))
 
 
@@ -205,20 +173,15 @@ class MainWindow(QMainWindow):
 
         root = QWidget(objectName="content")
         self.setCentralWidget(root)
-        h = QHBoxLayout(root)
-        h.setContentsMargins(0, 0, 0, 0)
-        h.setSpacing(0)
-
-        self.sidebar = Sidebar(controller)
-        h.addWidget(self.sidebar)
-
-        main = QVBoxLayout()
+        main = QVBoxLayout(root)
         main.setContentsMargins(0, 0, 0, 0)
         main.setSpacing(0)
+        self.bar = TopBar(controller)
+        main.addWidget(self.bar)
         self.callout = Callout()
         self.callout_wrap = QWidget(objectName="content")
         cw = QVBoxLayout(self.callout_wrap)
-        cw.setContentsMargins(32, 20, 32, 0)
+        cw.setContentsMargins(24, 0, 24, 14)
         cw.addWidget(self.callout)
         self.copy_btn = QPushButton("Copy command")
         self.copy_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -234,21 +197,22 @@ class MainWindow(QMainWindow):
         for p in (self.library, self.sound, self.general):
             self.stack.addWidget(p)
         main.addWidget(self.stack, 1)
-        h.addLayout(main, 1)
 
-        self.sidebar.nav.idClicked.connect(self.go)
+        self.bar.nav.idClicked.connect(self.go)
 
         for i in range(3):
             QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda i=i: self.go(i))
         QShortcut(QKeySequence.StandardKey.Find, self, activated=self._focus_search)
 
+        self.library.refresh_theme()
+        self.sound.refresh_theme()
         self.refresh_all()
         self.status_timer = QTimer(self, interval=3000, timeout=self.refresh_status)
         self.status_timer.start()
 
     def go(self, i: int):
         self.stack.setCurrentIndex(i)
-        self.sidebar.nav_buttons[i].setChecked(True)
+        self.bar.nav_buttons[i].setChecked(True)
 
     def _focus_search(self):
         self.go(0)
@@ -268,13 +232,14 @@ class MainWindow(QMainWindow):
 
     def refresh_switch(self):
         self.library.refresh_switch()
+        self.sound.refresh_switch()
 
     def refresh_enabled(self):
-        self.sidebar.refresh()
+        self.bar.refresh()
         self.library.refresh_enabled()
         if self.tray:
             self.tray.setIcon(logo.icon(muted=not self.c.audible, on_dark=panel_is_dark()))
-            self.tray.setToolTip(f"{APP_NAME} — {self.c.config.switch.capitalize()} · "
+            self.tray.setToolTip(f"{APP_NAME} — {nice_name(self.c.config.switch)} · "
                                  f"{'on' if self.c.audible else 'muted'}")
 
     def refresh_status(self):
@@ -300,7 +265,7 @@ class MainWindow(QMainWindow):
         self.callout.body.setText(body)
         self.copy_btn.setVisible(fix)
         self.callout_wrap.setVisible(bool(title))
-        self.sidebar.refresh()
+        self.bar.refresh()
         self.library.refresh_enabled()
         self.general.refresh_status()
 
@@ -319,13 +284,16 @@ class MainWindow(QMainWindow):
         elif what == "theme":
             self.general.refresh()
         elif what == "settings":
-            self.sidebar.refresh()
+            self.bar.refresh()
             self.sound.refresh()
             self.general.refresh()
             self.refresh_enabled()
 
     def apply_theme(self):
         self.library.refresh_theme()
+        self.sound.refresh_theme()
+        for s in self.findChildren(SliderControl):
+            s.refresh_theme()
         self.refresh_all()
         for w in self.findChildren(QWidget):
             w.update()
@@ -398,7 +366,7 @@ def build_tray(app: QApplication, win: MainWindow, c: Controller) -> QSystemTray
 
     def rebuild():
         hk = hotkey_label(c.config.mute_hotkey)
-        state.setText(f"{c.config.switch.capitalize()}  ·  {'playing' if c.audible else 'muted'}")
+        state.setText(f"{nice_name(c.config.switch)}  ·  {'playing' if c.audible else 'muted'}")
         enabled.blockSignals(True)
         enabled.setChecked(c.config.enabled)
         enabled.blockSignals(False)
@@ -410,7 +378,7 @@ def build_tray(app: QApplication, win: MainWindow, c: Controller) -> QSystemTray
         for title, names in sections:
             switches.addSection(title)
             for n in names:
-                a = QAction(n.capitalize(), switches, checkable=True, checked=n == c.config.switch)
+                a = QAction(nice_name(n), switches, checkable=True, checked=n == c.config.switch)
                 a.triggered.connect(lambda _=False, n=n: c.set_switch(n))
                 group.addAction(a)
                 switches.addAction(a)
@@ -433,6 +401,17 @@ def build_tray(app: QApplication, win: MainWindow, c: Controller) -> QSystemTray
     win.refresh_enabled()
     tray.show()
     return tray
+
+
+def apply_look(app: QApplication, c: Controller) -> None:
+    """Load the palette for the current theme and active switch."""
+    mode = c.config.theme
+    dark = theme.system_prefers_dark(app) if mode == "system" else mode == "dark"
+    theme.use_theme("dark" if dark else "light", switch_color(c.config.switch))
+    sheet = theme.stylesheet()
+    if sheet != app.styleSheet():  # only the theme changes it, not the switch
+        app.setPalette(theme.palette())
+        app.setStyleSheet(sheet)
 
 
 def main() -> int:
@@ -465,19 +444,12 @@ def main() -> int:
     controller = Controller(config, APP_DIR, SOUND_ROOT)
     controller.start()
 
-    def set_theme():
-        mode = controller.config.theme
-        dark = theme.system_prefers_dark(app) if mode == "system" else mode == "dark"
-        theme.use_theme("dark" if dark else "light")
-        app.setPalette(theme.palette())
-        app.setStyleSheet(theme.stylesheet())
-
-    set_theme()
+    apply_look(app, controller)
     win = MainWindow(controller)
     tray = build_tray(app, win, controller)
 
     def apply_theme():
-        set_theme()
+        apply_look(app, controller)
         win.apply_theme()
 
     # Follow GNOME light/dark changes (Qt signal where supported, plus a cheap poll).
@@ -500,16 +472,16 @@ def main() -> int:
     save_timer = QTimer(app, singleShot=True, interval=500, timeout=controller.config.save)
 
     def on_changed(what: str):
-        if what == "theme":
-            apply_theme()
         win.on_changed(what)
+        if what in ("theme", "switch", "library"):  # the accent follows the active switch
+            apply_theme()
         save_timer.start()
 
     bridge.changed.connect(on_changed)
     def on_key(name: str, pressed: bool):
         if win.isVisible():
             win.library.keyboard.key_event(name, pressed)
-            win.sidebar.logo.key_event(pressed)
+            win.bar.logo.key_event(pressed)
 
     bridge.key.connect(on_key)
     controller.add_observer(bridge.changed.emit)

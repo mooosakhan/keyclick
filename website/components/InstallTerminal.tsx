@@ -44,11 +44,11 @@ export function InstallTerminal({ panels }: { panels: Panel[] }) {
             ))}
           </div>
         ) : <span className="label">{panel.label}</span>}
-        {cmds.length > 0 && <button className="btn btn-secondary btn-sm" onClick={copy}>{copyLabel}</button>}
+        {cmds.length > 0 && <button className="btn btn-sm" onClick={copy}>{copyLabel}</button>}
       </div>
       {panel.download && (
         <div className="terminal-dl">
-          <a className="btn btn-primary btn-sm" href={panel.download.href} download><Icon name="i-dl" />{panel.download.label}</a>
+          <a className="btn btn-sm" href={panel.download.href} download><Icon name="i-dl" />{panel.download.label}</a>
           <span>{panel.download.size}</span>
         </div>
       )}

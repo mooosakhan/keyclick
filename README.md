@@ -24,14 +24,14 @@
 </p>
 
 <p align="center">
-  <img src="website/public/assets/app.png" width="720" alt="KeyClick window">
+  <img src="website/public/assets/app-library.png" width="720" alt="KeyClick window">
 </p>
 
 KeyClick plays a recorded mechanical switch on every keypress, system-wide,
 with low latency and stereo placement that follows where the key sits on the
 keyboard.
 
-- **47 switches**, each with several press variations and matching release sounds
+- **55 switches**, each with several press variations and matching release sounds
 - **Stereo placement**: keys on the left sound from the left
 - **Natural variation**: random variation and slight pitch changes on every keystroke
 - **Mute shortcut** (Ctrl+Alt+K by default), **quiet hours**, tray / menu bar icon

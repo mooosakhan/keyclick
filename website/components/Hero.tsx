@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DEFAULT_SWITCH, FEATURED, KEYS, PLATFORM_LABELS, ROWS, niceName } from "@/lib/keyboard";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { KEYS, PLATFORM_LABELS, ROWS, SWITCHES } from "@/lib/keyboard";
 import { usePlatform } from "@/lib/usePlatform";
 import { Icon, type IconName } from "./Icons";
 import { useKeyClick } from "./KeyClickProvider";
@@ -15,18 +15,18 @@ const isField = (el: EventTarget | null) =>
   ((["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) && (el as HTMLInputElement).type !== "checkbox") ||
     el.isContentEditable);
 
-export function Demo() {
-  const { audio, press, releaseAll } = useKeyClick();
+// Space and Enter on a focused control should work that control, not type.
+const activates = (e: KeyboardEvent) =>
+  (e.code === "Space" || e.code === "Enter") && e.target instanceof Element && !!e.target.closest("a, button");
+
+/** The hero: a headline that turns into whatever you type, above a working keyboard. */
+export function Hero({ children }: { children: React.ReactNode }) {
+  const { current, step, press, releaseAll, toggleSound } = useKeyClick();
   const labels = PLATFORM_LABELS[usePlatform()];
-  const [current, setCurrent] = useState(DEFAULT_SWITCH);
   const [down, setDown] = useState<Set<string>>(() => new Set());
-  const [text, setText] = useState<string | null>(null);
+  const [text, setText] = useState("");
   const [wpm, setWpm] = useState(0);
-  const [overflow, setOverflow] = useState(false);
   const stamps = useRef<number[]>([]);
-  const typedRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLSpanElement>(null);
-  const caretRef = useRef<HTMLSpanElement>(null);
 
   const keyDown = useCallback((code: string, on: boolean) => {
     setDown(prev => {
@@ -48,7 +48,6 @@ export function Demo() {
     const ch = KEYS[code]?.char;
     if (ch) stamps.current.push(performance.now());
     setText(t => {
-      t ??= "";
       if (code === "Backspace") return t.slice(0, -1);
       if (code === "Enter") return "";
       return t + (ch ?? "");
@@ -61,17 +60,12 @@ export function Demo() {
     return () => clearInterval(id);
   }, [updateWpm]);
 
-  // Start on the left; once the line is full, keep the newest characters in view.
-  useLayoutEffect(() => {
-    const box = typedRef.current, t = textRef.current, c = caretRef.current;
-    if (box && t && c) setOverflow(t.offsetWidth + c.offsetWidth > box.clientWidth);
-  }, [text]);
-
   // Physical keyboard
   useEffect(() => {
     const held = new Set<string>();
     const onDown = (e: KeyboardEvent) => {
-      if (isField(e.target) || !KEYS[e.code]) return;
+      if (isField(e.target) || activates(e) || !KEYS[e.code]) return;
+      if (e.ctrlKey && e.altKey && e.code === "KeyK" && !e.repeat) toggleSound(); // same as the app
       const shortcut = e.ctrlKey || e.metaKey || e.altKey;
       if (!shortcut && PREVENT.includes(e.code)) e.preventDefault();
       if (e.repeat || held.has(e.code)) return;
@@ -98,7 +92,7 @@ export function Demo() {
       document.removeEventListener("keyup", onUp);
       removeEventListener("blur", onBlur);
     };
-  }, [keyDown, press, releaseAll, type]);
+  }, [keyDown, press, releaseAll, toggleSound, type]);
 
   // Pointer / touch on the on-screen keys
   const onKeyPointerDown = (e: React.PointerEvent<HTMLButtonElement>, code: string) => {
@@ -119,55 +113,41 @@ export function Demo() {
   };
 
   return (
-    <div className="demo" id="demo">
-      <div className="chips" role="group" aria-label="Switch sound">
-        {FEATURED.map(n => (
-          <button
-            key={n}
-            type="button"
-            className="chip"
-            aria-pressed={current === n}
-            onClick={e => { setCurrent(n); e.currentTarget.blur(); audio.select(n); }}
-          >
-            {niceName(n)}
-          </button>
-        ))}
+    <div className="wrap" id="demo">
+      <div className="headline">
+        <h1 className={text ? "away" : undefined}>Make any keyboard sound mechanical.</h1>
+        {text && <p className="typed" aria-hidden="true"><span>{text.slice(-120)}<i className="caret" /></span></p>}
       </div>
-      <div className="readout">
-        <div className={"typed" + (overflow ? " overflow" : "")} ref={typedRef}>
-          {text === null ? (
-            <span className="hint">Start typing to hear it</span>
-          ) : (
-            <><span ref={textRef}>{text.slice(-80)}</span><span className="caret" ref={caretRef} /></>
-          )}
+      {children}
+
+      <div className="board" aria-label="Interactive keyboard">
+        <div className="strip">
+          <button className="mini" onClick={() => step(-1)} aria-label="Previous switch"><Icon name="i-left" /></button>
+          <button className="mini" onClick={() => step(1)} aria-label="Next switch"><Icon name="i-right" /></button>
+          <p aria-live="polite"><b>{current.name}</b> {current.tone}, {current.takes} takes</p>
+          {wpm > 0 && <span className="wpm">{wpm} wpm</span>}
+          <a href="#switches">All {SWITCHES.length} switches</a>
         </div>
-        {wpm > 0 && <span className="stat-wpm">{wpm} wpm</span>}
-      </div>
-      <div className="board-wrap">
-        <div className="board-fit">
-          <div className="board" aria-label="Interactive keyboard">
-            {ROWS.map((row, i) => (
-              <div className="row" key={i}>
-                {row.map(k => {
-                  const label = labels[k.code] ?? k.label;
-                  const icon = ICONS[k.code];
-                  return (
-                    <button
-                      key={k.code}
-                      className={`key ${k.cls}${down.has(k.code) ? " down" : ""}`}
-                      style={{ "--w": k.width } as React.CSSProperties}
-                      tabIndex={-1}
-                      aria-label={label || "space"}
-                      onPointerDown={e => onKeyPointerDown(e, k.code)}
-                    >
-                      <span className="cap">{icon ? <Icon name={icon} /> : label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
+        {ROWS.map((row, i) => (
+          <div className="row" key={i}>
+            {row.map(k => {
+              const label = labels[k.code] ?? k.label;
+              const icon = ICONS[k.code];
+              return (
+                <button
+                  key={k.code}
+                  className={`key ${k.cls}${k.code.startsWith("Key") ? " letter" : ""}${k.code === "Space" ? " space" : ""}${down.has(k.code) ? " down" : ""}`}
+                  style={{ "--w": k.width } as React.CSSProperties}
+                  tabIndex={-1}
+                  aria-label={label || "space"}
+                  onPointerDown={e => onKeyPointerDown(e, k.code)}
+                >
+                  <span>{icon ? <Icon name={icon} /> : label}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
+        ))}
       </div>
     </div>
   );

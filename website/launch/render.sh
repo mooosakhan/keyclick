@@ -13,7 +13,6 @@ shot() { # name width height
   echo "assets/$1.png"
 }
 
-shot og 1200 630
 shot x-header 1500 500
 shot gallery-1 1270 760
 shot gallery-2 1270 760
@@ -21,7 +20,10 @@ shot gallery-3 1270 760
 shot square 1080 1080
 shot icon 1024 1024
 
-cp assets/og.png ../public/og.png
+# the social image has its own page; the site and the kit share it
+"$CHROME" --headless=new --disable-gpu --hide-scrollbars --virtual-time-budget=4000 \
+  --window-size=1200,630 --screenshot="$PWD/../public/og.png" "file://$PWD/og.html" 2>/dev/null
+cp ../public/og.png assets/og.png
 convert assets/icon.png -resize 512x512 ../public/icon-512.png
 convert assets/icon.png -resize 192x192 ../public/icon-192.png
 convert assets/icon.png -resize 180x180 ../public/apple-touch-icon.png

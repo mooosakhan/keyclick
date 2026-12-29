@@ -28,6 +28,7 @@ class Config:
     switch: str = "silk"
     theme: str = "system"          # "system", "light" or "dark"
     favorites: list = field(default_factory=list)
+    library_sort: str = "tone"     # "tone" (deep to bright) or "name"
     enabled: bool = True
     volume: float = 0.8          # 0..1 master gain
     pan_width: float = 0.6       # 0 = mono, 1 = full stereo spread across the keyboard

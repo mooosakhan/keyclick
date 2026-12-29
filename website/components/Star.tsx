@@ -30,7 +30,7 @@ function useStars() {
 export function StarButton() {
   const stars = useStars();
   return (
-    <a className="btn btn-secondary btn-lg" href={REPO}>
+    <a className="btn btn-line" href={REPO}>
       <Icon name="i-star" />Star on GitHub
       {stars !== null && <span className="star-count">{stars.toLocaleString()}</span>}
     </a>

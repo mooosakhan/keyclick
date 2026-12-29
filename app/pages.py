@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
 )
 
 import autostart
+import switches
 from config import Config, config_path
 from controller import Controller
 from widgets import (
@@ -31,9 +32,12 @@ from widgets import (
     SearchField,
     Segmented,
     SettingsCard,
+    SettingsGroup,
     SliderControl,
-    SwitchCard,
+    SwitchCap,
+    SwitchPanel,
     ToggleSwitch,
+    Waveform,
     icon,
     label,
 )
@@ -65,8 +69,8 @@ def qt_key_name(e: QKeyEvent) -> str:
     return _QT_KEY_NAMES.get(k, "")
 
 
-def waveform_peaks(buf: np.ndarray, bars: int = 44) -> list[float]:
-    """Peak envelope of a press sound, normalised and lightly compressed for display."""
+def waveform_peaks(buf: np.ndarray, bars: int = 60) -> list[float]:
+    """Peak envelope of a sound, normalised and lightly compressed for display."""
     if buf is None or len(buf) < bars:
         return []
     chunks = np.array_split(np.abs(buf), bars)
@@ -85,27 +89,12 @@ def scroll(inner: QWidget) -> QScrollArea:
     return sa
 
 
-def page_header(title: str, subtitle: str) -> tuple[QVBoxLayout, QWidget]:
-    col = QVBoxLayout()
-    col.setSpacing(4)
-    col.addWidget(label(title, "h1"))
-    sub = label(subtitle, "sub")
-    col.addWidget(sub)
-    return col, sub
-
-
-def section(title: str) -> QWidget:
-    lb = label(title, "eyebrow")
-    lb.setContentsMargins(2, 18, 0, 6)
-    return lb
-
-
 class TestField(QLineEdit):
     """When system-wide capture works, typing here is already heard through the
     listener. Otherwise this forwards its own key events so you can still test."""
 
     def __init__(self, controller: Controller):
-        super().__init__(objectName="tester", placeholderText="Type here to hear it…")
+        super().__init__(objectName="tester", placeholderText="Type here to hear it")
         self.controller = controller
         self.forward_keys = False
 
@@ -127,17 +116,18 @@ class TestField(QLineEdit):
 class Page(QWidget):
     """Scrollable page with consistent margins and max content width."""
 
-    def __init__(self, max_width: int = 760):
+    def __init__(self, max_width: int = 900):
         super().__init__(objectName="content")
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         inner = QWidget(objectName="scrollInner")
         wrap = QHBoxLayout(inner)
-        wrap.setContentsMargins(32, 28, 32, 32)
+        wrap.setContentsMargins(24, 8, 24, 24)
         body = QWidget(objectName="scrollInner")
         body.setMaximumWidth(max_width)
         body.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
-        wrap.addWidget(body, 0, Qt.AlignmentFlag.AlignTop)
+        wrap.addStretch(1)
+        wrap.addWidget(body, 1000, Qt.AlignmentFlag.AlignTop)
         wrap.addStretch(1)
         self.body = QVBoxLayout(body)
         self.body.setContentsMargins(0, 0, 0, 0)
@@ -153,94 +143,89 @@ class LibraryPage(QWidget):
         super().__init__(objectName="content")
         self.c = c
         self.filter = "all"
-        self.cards: dict[str, SwitchCard] = {}
+        self.cards: dict[str, SwitchCap] = {}
+        self.hz: dict[str, float] = {}
 
-        outer = QVBoxLayout(self)
-        outer.setContentsMargins(0, 0, 0, 0)
-        page = QWidget(objectName="scrollInner")
-        col = QVBoxLayout(page)
-        col.setContentsMargins(32, 28, 32, 8)
-        col.setSpacing(18)
-        self.scroll = scroll(page)
-        outer.addWidget(self.scroll)
+        col = QVBoxLayout(self)
+        col.setContentsMargins(24, 8, 24, 0)
+        col.setSpacing(16)
 
-        # header
-        head = QHBoxLayout()
-        titles, self.subtitle = page_header("Library", "Pick a switch, then type anywhere to hear it.")
-        head.addLayout(titles, 1)
-        self.search = SearchField("Search switches…")
-        self.search.setFixedWidth(260)
-        self.search.textChanged.connect(self.apply_filter)
-        head.addWidget(self.search, 0, Qt.AlignmentFlag.AlignBottom)
-        col.addLayout(head)
-
-        # now playing hero
-        hero = QFrame(objectName="card")
-        h = QHBoxLayout(hero)
-        h.setContentsMargins(22, 20, 22, 20)
-        h.setSpacing(28)
+        # the active switch, on a panel in its own colour
+        self.panel = SwitchPanel()
+        self.panel.setFixedHeight(244)
+        h = QHBoxLayout(self.panel)
+        h.setContentsMargins(26, 20, 18, 20)
+        h.setSpacing(24)
         left = QVBoxLayout()
-        left.setSpacing(4)
-        left.addWidget(label("Now playing", "eyebrow"))
-        self.now_name = label("", "big")
+        left.setSpacing(2)
+        self.now_name = label("", "panelTitle")
         left.addWidget(self.now_name)
-        self.now_meta = label("", "small", wrap=True)
+        self.now_meta = label("", "panelText", wrap=True)
         left.addWidget(self.now_meta)
         left.addStretch(1)
+        self.tester = TestField(c)
+        left.addWidget(self.tester)
+        left.addSpacing(16)
         btns = QHBoxLayout()
         btns.setSpacing(8)
-        self.preview_btn = QPushButton(" Preview", objectName="primary")
-        self.preview_btn.setIcon(icon("play", "on_accent", 14))
+        self.preview_btn = QPushButton(" Play", objectName="panelPrimary")
         self.preview_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.preview_btn.clicked.connect(lambda: self.c.preview())
-        self.fav_btn = QPushButton()
+        self.fav_btn = QPushButton(objectName="panelBtn")
         self.fav_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.fav_btn.clicked.connect(lambda: self.c.toggle_favorite(self.c.config.switch))
         btns.addWidget(self.preview_btn)
         btns.addWidget(self.fav_btn)
         btns.addStretch(1)
         left.addLayout(btns)
-        h.addLayout(left, 2)
-
-        right = QVBoxLayout()
-        right.setSpacing(10)
+        h.addLayout(left, 5)
         self.keyboard = KeyboardView()
-        right.addWidget(self.keyboard, 1)
-        self.tester = TestField(c)
-        right.addWidget(self.tester)
-        h.addLayout(right, 3)
-        hero.setFixedHeight(220)
-        col.addWidget(hero)
+        h.addWidget(self.keyboard, 8)
+        col.addWidget(self.panel)
 
         # filter row
         frow = QHBoxLayout()
+        frow.setSpacing(10)
         self.seg = Segmented([("All", "all"), ("Favorites", "fav")])
         self.seg.set_value("all")
         self.seg.changed.connect(self._set_filter)
         frow.addWidget(self.seg)
+        self.sort = Segmented([("Deep to bright", "tone"), ("A to Z", "name")])
+        self.sort.set_value(c.config.library_sort)
+        self.sort.changed.connect(self._set_sort)
+        frow.addWidget(self.sort)
         frow.addStretch(1)
         self.count = label("", "small")
         frow.addWidget(self.count)
+        self.search = SearchField("Search switches")
+        self.search.setFixedWidth(210)
+        self.search.textChanged.connect(self.apply_filter)
+        frow.addWidget(self.search)
         col.addLayout(frow)
 
-        # grid
-        self.grid = CardGrid()
+        # the tray of keycaps
+        tray = QWidget(objectName="scrollInner")
+        tcol = QVBoxLayout(tray)
+        tcol.setContentsMargins(0, 0, 0, 0)
         self.empty = label("", "sub")
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty.setContentsMargins(0, 40, 0, 40)
-        col.addWidget(self.empty)
-        col.addWidget(self.grid)
-        col.addStretch(1)
+        tcol.addWidget(self.empty)
+        self.grid = CardGrid()
+        tcol.addWidget(self.grid)
+        tcol.addStretch(1)
+        self.scroll = scroll(tray)
+        col.addWidget(self.scroll, 1)
 
         self.build_cards()
 
     def build_cards(self):
         cards = []
         self.cards = {}
+        self.hz = {n: switches.pitch_hz(self.c.library.get(n).press) for n in self.c.switch_names}
         for name in self.c.switch_names:
             s = self.c.library.get(name)
-            card = SwitchCard(name, waveform_peaks(s.press[0] if s.press else None),
-                              len(s.press), bool(s.release))
+            card = SwitchCap(name, len(s.press), bool(s.release), switches.tone_word(self.hz[name]))
             card.clicked.connect(lambda _=False, n=name: self.c.set_switch(n))
             card.favorite_clicked.connect(self.c.toggle_favorite)
             card.preview_clicked.connect(self.c.preview)
@@ -248,7 +233,21 @@ class LibraryPage(QWidget):
             self.cards[name] = card
         self.grid.set_cards(cards)
         self.refresh_switch()
-        self.refresh_favorites()
+
+    def _set_sort(self, mode):
+        self.c.config.library_sort = mode
+        self.c.config.save()
+        self.apply_filter()
+        QTimer.singleShot(0, self.reveal_active)
+
+    def showEvent(self, e):
+        super().showEvent(e)
+        QTimer.singleShot(0, self.reveal_active)
+
+    def reveal_active(self):
+        card = self.cards.get(self.c.config.switch)
+        if card and card.isVisible():
+            self.scroll.ensureWidgetVisible(card, 0, 24)
 
     def _set_filter(self, f):
         self.filter = f
@@ -258,36 +257,37 @@ class LibraryPage(QWidget):
         q = self.search.text().strip().lower()
         favs = set(self.c.config.favorites)
         shown = [card for name, card in self.cards.items()
-                 if q in name.lower() and (self.filter == "all" or name in favs)]
-        self.grid.show_only(shown)
-        # Keep results in view when filtering from far down the list.
-        if self.scroll.verticalScrollBar().value() > self.seg.parentWidget().mapTo(
-                self.scroll.widget(), self.seg.pos()).y():
-            QTimer.singleShot(0, lambda: self.scroll.ensureWidgetVisible(self.seg, 0, 16))
+                 if (q in name.lower() or q in card.title.lower()) and (self.filter == "all" or name in favs)]
+        by_tone = self.c.config.library_sort == "tone"
+        shown.sort(key=lambda card: self.hz[card.name] if by_tone else card.title.lower())
+        if shown != self.grid.visible_cards:
+            self.grid.show_only(shown)
+            self.scroll.verticalScrollBar().setValue(0)
         total = len(self.cards)
-        self.count.setText(f"{len(shown)} of {total}" if len(shown) != total else f"{total} switches")
+        self.count.setText(f"{len(shown)} of {total}" if q else "")
         if shown:
             self.empty.hide()
         else:
             self.empty.setText(
                 f"No switches match “{self.search.text().strip()}”." if q else
-                "No favorites yet.\nHover a switch and click its star to pin it here."
+                "No favorites yet.\nHover a switch and click its star to keep it here."
             )
             self.empty.show()
 
     def refresh_switch(self):
         name = self.c.config.switch
         s = self.c.library.get(name)
-        self.now_name.setText(name.capitalize() if s else "No sounds loaded")
+        title = switches.nice_name(name) if s else "No sounds loaded"
+        self.now_name.setText(title)
+        # Long names step down a size so they never push the keyboard aside.
+        self.now_name.setStyleSheet(f"font-size: {40 if len(title) <= 9 else 32 if len(title) <= 12 else 26}px;")
         if s:
-            self.now_meta.setText(
-                f"{len(s.press)} recorded variations · "
-                + ("press and release sounds" if s.release else "press sounds only")
-            )
+            takes = f"{len(s.press)} take{'s' if len(s.press) != 1 else ''}"
+            self.now_meta.setText(f"{switches.tone_word(self.hz[name])}, {takes}"
+                                  + (" with release" if s.release else ", no release sound"))
         for n, card in self.cards.items():
             if card.active != (n == name):
-                card.active = n == name
-                card.update()
+                card.set_active(n == name)
         self.refresh_favorites()
 
     def refresh_favorites(self):
@@ -298,7 +298,7 @@ class LibraryPage(QWidget):
                 card.update()
         is_fav = self.c.config.switch in favs
         self.fav_btn.setText(" Favorited" if is_fav else " Favorite")
-        self.fav_btn.setIcon(icon("star_on" if is_fav else "star", "star" if is_fav else "muted", 14))
+        self.fav_btn.setIcon(icon("star_on" if is_fav else "star", "cap_ink", 14))
         self.seg.set_label("fav", f"Favorites  {len(favs)}" if favs else "Favorites")
         self.seg.set_label("all", f"All  {len(self.cards)}")
         self.apply_filter()
@@ -308,8 +308,9 @@ class LibraryPage(QWidget):
         self.keyboard.update()
 
     def refresh_theme(self):
+        self.panel.refresh_color()
         self.refresh_favorites()
-        self.preview_btn.setIcon(icon("play", "on_accent", 14))
+        self.preview_btn.setIcon(icon("play", "cap", 14))
 
 
 # --------------------------------------------------------------- sound ----
@@ -323,10 +324,30 @@ class SoundPage(Page):
         super().__init__()
         self.c = c
         cfg = c.config
-        titles, _ = page_header("Sound", "Shape how every keystroke sounds. Changes apply instantly.")
-        self.body.addLayout(titles)
+        self.panel = SwitchPanel()
+        h = QHBoxLayout(self.panel)
+        h.setContentsMargins(26, 18, 26, 18)
+        h.setSpacing(28)
+        left = QVBoxLayout()
+        left.setSpacing(12)
+        self.panel_name = label("", "panelTitle")
+        self.panel_name.setStyleSheet("font-size: 26px;")
+        left.addWidget(self.panel_name)
+        self.play_btn = QPushButton(" Play", objectName="panelPrimary")
+        self.play_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.play_btn.clicked.connect(lambda: self.c.preview())
+        left.addWidget(self.play_btn, 0, Qt.AlignmentFlag.AlignLeft)
+        left.addStretch(1)
+        box = QWidget()
+        box.setFixedWidth(164)
+        left.setContentsMargins(0, 0, 0, 0)
+        box.setLayout(left)
+        h.addWidget(box)
+        self.wave = Waveform()
+        h.addWidget(self.wave, 1)
+        self.body.addWidget(self.panel)
+        self.body.addSpacing(24)
 
-        self.body.addWidget(section("Output"))
         out = SettingsCard()
         self.volume = SliderControl(0, 100, round(cfg.volume * 100))
         self.volume.valueChanged.connect(lambda v: self.c.set_volume(v / 100))
@@ -335,9 +356,8 @@ class SoundPage(Page):
         self.width_.valueChanged.connect(lambda v: self.c.set_pan_width(v / 100))
         out.add("Stereo width", "Places each key where it sits on the keyboard, left to right. 0% is mono.",
                 self.width_)
-        self.body.addWidget(out)
+        self.body.addWidget(SettingsGroup("Output", "Changes apply as you type.", out))
 
-        self.body.addWidget(section("Character"))
         ch = SettingsCard()
         self.release = ToggleSwitch()
         self.release.setChecked(cfg.release_enabled)
@@ -354,17 +374,16 @@ class SoundPage(Page):
         self.pitch = SliderControl(0, 100, round(cfg.pitch_random_pct * 10), fmt=lambda v: f"±{v / 10:.1f}%")
         self.pitch.valueChanged.connect(lambda v: self._set(pitch_random_pct=v / 10))
         ch.add("Pitch variation", "Tiny random pitch shifts keep fast typing natural.", self.pitch)
-        self.body.addWidget(ch)
+        self.body.addWidget(SettingsGroup("Character", "What keeps fast typing from sounding looped.", ch))
 
-        self.body.addWidget(section("Performance"))
         perf = SettingsCard()
         self.latency = Segmented(LATENCIES)
         self.latency.changed.connect(lambda v: self._set(buffer_frames=v))
         perf.add("Latency", "Lower is snappier. Choose a higher setting if you hear crackles.", self.latency)
-        self.body.addWidget(perf)
+        self.body.addWidget(SettingsGroup("Performance", "", perf))
 
         foot = QHBoxLayout()
-        foot.setContentsMargins(0, 18, 0, 0)
+        foot.setContentsMargins(0, 0, 0, 0)
         foot.addStretch(1)
         reset = QPushButton("Restore defaults", objectName="ghost")
         reset.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -401,8 +420,23 @@ class SoundPage(Page):
         self.release_vol.set_value(round(cfg.release_volume * 100))
         self.release_row.setEnabled(cfg.release_enabled)
         self.pitch.set_value(round(cfg.pitch_random_pct * 10))
+        self.refresh_switch()
         nearest = min((v for _, v in LATENCIES), key=lambda v: abs(v - cfg.buffer_frames))
         self.latency.set_value(nearest)
+
+
+    def refresh_switch(self):
+        cfg = self.c.config
+        s = self.c.library.get(cfg.switch)
+        self.panel_name.setText(switches.nice_name(cfg.switch) if s else "No sounds")
+        self.wave.press = waveform_peaks(s.press[0]) if s and s.press else []
+        self.wave.release = waveform_peaks(s.release[0]) if s and s.release else []
+        self.wave.release_level = cfg.release_volume if cfg.release_enabled else 0.0
+        self.wave.update()
+
+    def refresh_theme(self):
+        self.panel.refresh_color()
+        self.play_btn.setIcon(icon("play", "cap", 14))
 
 
 # ------------------------------------------------------------- general ----
@@ -414,39 +448,32 @@ class GeneralPage(Page):
         self.c = c
         self.main_script = main_script
         cfg = c.config
-        titles, _ = page_header("General", "Shortcuts, startup, schedule and diagnostics.")
-        self.body.addLayout(titles)
-
         # appearance
-        self.body.addWidget(section("Appearance"))
         ap = SettingsCard()
         self.theme = Segmented([("System", "system"), ("Light", "light"), ("Dark", "dark")])
         self.theme.set_value(cfg.theme)
         self.theme.changed.connect(self.c.set_theme)
         ap.add("Theme", "Follow your system, or always use light or dark.", self.theme)
-        self.body.addWidget(ap)
+        self.body.addWidget(SettingsGroup("Appearance", "The accent comes from your switch.", ap))
 
         # shortcut
-        self.body.addWidget(section("Keyboard shortcut"))
         sc = SettingsCard()
         self.hotkey = HotkeyButton(cfg.mute_hotkey, qt_key_name)
         self.hotkey.captured.connect(self.c.set_hotkey)
         sc.add("Mute / unmute", "Works system-wide, even while KeyClick is hidden. Click to record a new "
                "combination; Backspace clears it.", self.hotkey)
-        self.body.addWidget(sc)
+        self.body.addWidget(SettingsGroup("Shortcut", "", sc))
 
         # startup
-        self.body.addWidget(section("Startup"))
         st = SettingsCard()
         self.login = ToggleSwitch()
         self.login.setChecked(autostart.is_enabled())
         self.login.toggled.connect(lambda on: autostart.set_enabled(on, self.main_script))
         row = st.add("Launch at login", "Start KeyClick in the tray when you sign in, ready to play.", self.login)
         row.setEnabled(autostart.supported())
-        self.body.addWidget(st)
+        self.body.addWidget(SettingsGroup("Startup", "", st))
 
         # quiet hours
-        self.body.addWidget(section("Quiet hours"))
         qh = SettingsCard()
         q = cfg.quiet_hours
         self.quiet = ToggleSwitch()
@@ -464,10 +491,9 @@ class GeneralPage(Page):
         th.addWidget(label("to", "muted"))
         th.addWidget(self.q_end)
         self.quiet_row = qh.add("Hours", "", times)
-        self.body.addWidget(qh)
+        self.body.addWidget(SettingsGroup("Quiet hours", "", qh))
 
         # library folder
-        self.body.addWidget(section("Sound library"))
         lib = SettingsCard()
         btns = QWidget()
         bh = QHBoxLayout(btns)
@@ -484,10 +510,9 @@ class GeneralPage(Page):
         self.folder_row = lib.add("Folder", " ", btns)
         self.folder_row.desc.setObjectName("mono")
         self.folder_row.desc.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.body.addWidget(lib)
+        self.body.addWidget(SettingsGroup("Sound library", "Use your own recordings.", lib))
 
         # status
-        self.body.addWidget(section("Status"))
         stat = SettingsCard()
         self.kb_dot, self.kb_text = Dot(), label("", "small")
         self.kb_row = stat.add("Keyboard access", "", self._status_widget(self.kb_dot, self.kb_text))
@@ -498,11 +523,11 @@ class GeneralPage(Page):
         open_cfg.clicked.connect(lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(config_path().parent))))
         cfg_row = stat.add("Settings file", str(config_path()), open_cfg)
         cfg_row.desc.setObjectName("mono")
-        self.body.addWidget(stat)
+        self.body.addWidget(SettingsGroup("Status", "", stat))
 
-        about = label(f"KeyClick {APP_VERSION}  ·  Mechanical keyboard sounds for your desktop", "small")
+        about = label(f"KeyClick {APP_VERSION}", "small")
         about.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        about.setContentsMargins(0, 24, 0, 0)
+        about.setContentsMargins(0, 8, 0, 0)
         self.body.addWidget(about)
         self.body.addStretch(1)
         self.refresh()

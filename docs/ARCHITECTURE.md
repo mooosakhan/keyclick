@@ -31,7 +31,7 @@ or from `sound_dir` in the config. Settings persist in
   pitch variation and output latency.
 - **General** (Ctrl+3): record the mute shortcut, launch at login, open in tray,
   quiet hours, sound folder, and keyboard/audio status.
-- The sidebar shows whether KeyClick is listening and has the master on/off switch
+- The top bar shows whether KeyClick is listening and has the master on/off switch
   and volume. The tray menu can switch sounds (favorites first) without opening the window.
 
 ## Modules
@@ -45,9 +45,9 @@ or from `sound_dir` in the config. Settings persist in
 | `controller.py` | app state, key→pan map, hotkey, quiet hours, favorites, observers | `ObservableObject` |
 | `autostart.py` | launch at login (`~/.config/autostart`) | `SMAppService` |
 | `theme.py` | light/dark colour tokens + stylesheet | asset-catalog colours |
-| `widgets.py` | custom-painted controls (cards, toggle, keyboard view…) | SwiftUI views |
+| `widgets.py` | custom-painted controls (keycaps, toggle, keyboard view…) | SwiftUI views |
 | `pages.py` | Library / Sound / General screens | SwiftUI views |
-| `main.py` | window, sidebar, tray, app wiring | `App` + `MenuBarExtra` |
+| `main.py` | window, top bar, tray, app wiring | `App` + `MenuBarExtra` |
 
 Only the UI files (`theme.py`, `widgets.py`, `pages.py`, `main.py`) import Qt;
 only `key_listener.py` and `autostart.py` know about Linux.

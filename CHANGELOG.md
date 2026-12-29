@@ -6,7 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Every switch has its own keycap colour, and the window takes its accent and
+  keyboard colourway from the active one.
+- Sort the library from deep to bright (measured from the samples) or A to Z.
+- The Sound page draws the active switch's press and release waveforms.
+
 ### Changed
+- Redesigned the app: a top bar replaces the sidebar, and the library is a tray
+  of keycaps instead of cards.
+- Redesigned the website around the same switch colours, with all 55 switches
+  playable in the browser.
 - Reorganized the repository for open source: `app/`, `sounds/`,
   `packaging/`, `website/`, `docs/`.
 - Release builds are produced by GitHub Actions and published on GitHub Releases.

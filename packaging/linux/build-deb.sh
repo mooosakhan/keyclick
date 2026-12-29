@@ -112,8 +112,8 @@ Depends: python3 (>= 3.10), python3-pyqt6, python3-pyqt6.qtsvg, python3-numpy, p
 Maintainer: Moosa Khan <moosa.khan@saylaniwelfare.com>
 Homepage: https://github.com/mooosakhan/keyclick
 Description: Mechanical keyboard sounds for any keyboard
- KeyClick plays a recorded mechanical switch on every keypress, in every app,
- with stereo placement and low latency. 47 switches, quiet hours, a mute
+ KeyClick plays a mechanical switch sound on every keypress, in every app,
+ with stereo placement and low latency. 55 switches, quiet hours, a mute
  shortcut and a tray icon. Works on X11 and Wayland.
 EOF
 
