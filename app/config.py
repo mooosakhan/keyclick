@@ -25,7 +25,7 @@ def config_path() -> Path:
 @dataclass
 class Config:
     # Main window
-    switch: str = "silk"
+    switch: str = "thocky"
     theme: str = "system"          # "system", "light" or "dark"
     favorites: list = field(default_factory=list)
     library_sort: str = "tone"     # "tone" (deep to bright) or "name"
